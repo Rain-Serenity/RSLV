@@ -2,10 +2,6 @@
 
 基于 `LiLogin-Velocity-1.1.1` 重构的 Velocity 登录插件。
 
-- **Group**: `com.rserene.chosen.server`
-- **Version**: `1.0-SNAPSHOT`
-- **Author**: `Chosen_1st`
-
 ## 模块说明
 
 - `common`：公共 API、加载器、流程工具。
