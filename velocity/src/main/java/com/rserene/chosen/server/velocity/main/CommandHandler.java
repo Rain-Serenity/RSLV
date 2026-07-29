@@ -2,12 +2,11 @@ package com.rserene.chosen.server.velocity.main;
 
 import com.velocitypowered.api.command.CommandManager;
 import com.velocitypowered.api.command.SimpleCommand;
-import com.velocitypowered.api.command.SimpleCommand.Invocation;
 import com.rserene.chosen.server.velocity.impl.VelocitySender;
 import java.util.List;
 
 public class CommandHandler {
-   private final RSLVVelocity multiLoginVelocity;
+   private final RSLV multiLoginVelocity;
    private final SimpleCommand simpleCommand = new SimpleCommand() {
       public void execute(Invocation invocation) {
          String[] arguments = (String[])invocation.arguments();
@@ -26,7 +25,7 @@ public class CommandHandler {
       }
    };
 
-   public CommandHandler(RSLVVelocity multiLoginVelocity) {
+   public CommandHandler(RSLV multiLoginVelocity) {
       this.multiLoginVelocity = multiLoginVelocity;
    }
 

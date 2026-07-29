@@ -1,7 +1,7 @@
 package com.rserene.chosen.server.velocity.impl;
 
 import com.velocitypowered.api.proxy.Player;
-import com.rserene.chosen.server.velocity.main.RSLVVelocity;
+import com.rserene.chosen.server.velocity.main.RSLV;
 import java.net.SocketAddress;
 import java.util.Objects;
 import java.util.UUID;
@@ -33,7 +33,7 @@ public class VelocityPlayer extends VelocitySender implements IPlayer {
 
    @Override
    public boolean isOnline() {
-      return RSLVVelocity.getInstance().getRunServer().getPlayerManager().getPlayer(this.player.getUniqueId()) != null;
+      return RSLV.getInstance().getRunServer().getPlayerManager().getPlayer(this.player.getUniqueId()) != null;
    }
 
    @Override

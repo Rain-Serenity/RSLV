@@ -9,9 +9,9 @@ import com.rserene.chosen.server.api.internal.handle.HandleResult;
 import net.kyori.adventure.text.Component;
 
 public class GlobalListener {
-   private final RSLVVelocity multiLoginVelocity;
+   private final RSLV multiLoginVelocity;
 
-   public GlobalListener(RSLVVelocity multiLoginVelocity) {
+   public GlobalListener(RSLV multiLoginVelocity) {
       this.multiLoginVelocity = multiLoginVelocity;
    }
 

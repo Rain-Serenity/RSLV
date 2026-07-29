@@ -29,8 +29,8 @@ import com.rserene.chosen.server.api.internal.plugin.IPlugin;
 import com.rserene.chosen.server.loader.main.PluginLoader;
 import org.slf4j.Logger;
 
-public class RSLVVelocity implements IPlugin {
-   private static RSLVVelocity instance;
+public class RSLV implements IPlugin {
+   private static RSLV instance;
    private final Path dataDirectory;
    private final VelocityServer server;
    private final com.rserene.chosen.server.velocity.impl.VelocityServer runServer;
@@ -40,7 +40,7 @@ public class RSLVVelocity implements IPlugin {
    private Injector injector;
 
    @Inject
-   public RSLVVelocity(ProxyServer server, Logger logger, @DataDirectory Path dataDirectory) {
+   public RSLV(ProxyServer server, Logger logger, @DataDirectory Path dataDirectory) {
       instance = this;
       this.server = (VelocityServer)server;
       this.runServer = new com.rserene.chosen.server.velocity.impl.VelocityServer(this.server);
@@ -143,7 +143,7 @@ public class RSLVVelocity implements IPlugin {
    }
 
    @Generated
-   public static RSLVVelocity getInstance() {
+   public static RSLV getInstance() {
       return instance;
    }
 
