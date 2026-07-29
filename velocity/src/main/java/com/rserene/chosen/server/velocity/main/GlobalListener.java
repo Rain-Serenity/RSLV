@@ -9,9 +9,9 @@ import com.rserene.chosen.server.api.internal.handle.HandleResult;
 import net.kyori.adventure.text.Component;
 
 public class GlobalListener {
-   private final RSereneLoginVelocity multiLoginVelocity;
+   private final RSLVVelocity multiLoginVelocity;
 
-   public GlobalListener(RSereneLoginVelocity multiLoginVelocity) {
+   public GlobalListener(RSLVVelocity multiLoginVelocity) {
       this.multiLoginVelocity = multiLoginVelocity;
    }
 
@@ -22,11 +22,11 @@ public class GlobalListener {
    @Subscribe(order = PostOrder.FIRST)
    public void onPlayerJoin(LoginEvent event) {
       HandleResult result = this.multiLoginVelocity
-         .getRSereneLoginCoreAPI()
+         .getRSLVCoreAPI()
          .getPlayerHandler()
          .pushPlayerJoinGame(event.getPlayer().getUniqueId(), event.getPlayer().getUsername());
       if (result.getType() != HandleResult.Type.KICK) {
-         this.multiLoginVelocity.getRSereneLoginCoreAPI().getPlayerHandler().callPlayerJoinGame(new VelocityPlayer(event.getPlayer()));
+         this.multiLoginVelocity.getRSLVCoreAPI().getPlayerHandler().callPlayerJoinGame(new VelocityPlayer(event.getPlayer()));
       } else {
          if (result.getKickMessage() != null && result.getKickMessage().trim().length() != 0) {
             event.getPlayer().disconnect(Component.text(result.getKickMessage()));
@@ -38,6 +38,6 @@ public class GlobalListener {
 
    @Subscribe(order = PostOrder.FIRST)
    public void onDisconnect(DisconnectEvent event) {
-      this.multiLoginVelocity.getRSereneLoginCoreAPI().getPlayerHandler().pushPlayerQuitGame(event.getPlayer().getUniqueId(), event.getPlayer().getUsername());
+      this.multiLoginVelocity.getRSLVCoreAPI().getPlayerHandler().pushPlayerQuitGame(event.getPlayer().getUniqueId(), event.getPlayer().getUsername());
    }
 }

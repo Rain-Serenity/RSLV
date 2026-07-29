@@ -29,27 +29,27 @@ public class RootCommand {
       return (LiteralArgumentBuilder<ISender>)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)literalArgumentBuilder.then(
                                        ((LiteralArgumentBuilder)this.handler
                                              .literal("reload")
-                                             .requires(sender -> sender.hasPermission("command.RSereneLogin.reload")))
+                                             .requires(sender -> sender.hasPermission("command.RSLV.reload")))
                                           .executes(this::executeReload)
                                     ))
                                     .then(
                                        ((LiteralArgumentBuilder)this.handler
                                              .literal("eraseUsername")
-                                             .requires(sender -> sender.hasPermission("command.RSereneLogin.eraseusername")))
+                                             .requires(sender -> sender.hasPermission("command.RSLV.eraseusername")))
                                           .then(this.handler.argument("username", StringArgumentType.string()).executes(this::executeEraseUsername))
                                     ))
                                  .then(
                                     ((LiteralArgumentBuilder)this.handler
                                           .literal("eraseAllUsernames")
-                                          .requires(iSender -> iSender.hasPermission("command.RSereneLogin.eraseallusernames")))
+                                          .requires(iSender -> iSender.hasPermission("command.RSLV.eraseallusernames")))
                                        .executes(this::executeEraseAllUsernames)
                                  ))
                               .then(
-                                 ((LiteralArgumentBuilder)this.handler.literal("confirm").requires(sender -> sender.hasPermission("command.RSereneLogin.confirm")))
+                                 ((LiteralArgumentBuilder)this.handler.literal("confirm").requires(sender -> sender.hasPermission("command.RSLV.confirm")))
                                     .executes(this::executeConfirm)
                               ))
                            .then(
-                              ((LiteralArgumentBuilder)this.handler.literal("list").requires(sender -> sender.hasPermission("command.RSereneLogin.list")))
+                              ((LiteralArgumentBuilder)this.handler.literal("list").requires(sender -> sender.hasPermission("command.RSLV.list")))
                                  .executes(this::executeList)
                            ))
                         .then(new MWhitelistCommand(this.handler).register(this.handler.literal("whitelist"))))

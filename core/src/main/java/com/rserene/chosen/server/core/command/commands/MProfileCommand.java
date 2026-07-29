@@ -17,7 +17,7 @@ import com.rserene.chosen.server.core.command.argument.OnlineArgumentType;
 import com.rserene.chosen.server.core.command.argument.ProfileArgumentType;
 import com.rserene.chosen.server.core.command.argument.StringArgumentType;
 import com.rserene.chosen.server.core.command.argument.UUIDArgumentType;
-import com.rserene.chosen.server.core.main.RSereneLoginCore;
+import com.rserene.chosen.server.core.main.RSLVCore;
 
 public class MProfileCommand {
    private final CommandHandler handler;
@@ -28,7 +28,7 @@ public class MProfileCommand {
 
    public LiteralArgumentBuilder<ISender> register(LiteralArgumentBuilder<ISender> literalArgumentBuilder) {
       return (LiteralArgumentBuilder<ISender>)((LiteralArgumentBuilder)((LiteralArgumentBuilder)literalArgumentBuilder.then(
-               ((LiteralArgumentBuilder)this.handler.literal("create").requires(iSender -> iSender.hasPermission("command.RSereneLogin.profile.create")))
+               ((LiteralArgumentBuilder)this.handler.literal("create").requires(iSender -> iSender.hasPermission("command.RSLV.profile.create")))
                   .then(
                      ((RequiredArgumentBuilder)this.handler
                            .argument("username", StringArgumentType.string())
@@ -42,7 +42,7 @@ public class MProfileCommand {
                      .then(
                         ((RequiredArgumentBuilder)this.handler
                               .argument("profile", ProfileArgumentType.profile())
-                              .requires(iSender -> iSender.hasPermission("command.RSereneLogin.profile.set.oneself")))
+                              .requires(iSender -> iSender.hasPermission("command.RSLV.profile.set.oneself")))
                            .executes(this::executeSetOneself)
                      ))
                   .then(
@@ -51,7 +51,7 @@ public class MProfileCommand {
                         .then(
                            ((RequiredArgumentBuilder)this.handler
                                  .argument("online", OnlineArgumentType.online())
-                                 .requires(iSender -> iSender.hasPermission("command.RSereneLogin.profile.set.other")))
+                                 .requires(iSender -> iSender.hasPermission("command.RSLV.profile.set.other")))
                               .executes(this::executeSetOther)
                         )
                   )
@@ -62,7 +62,7 @@ public class MProfileCommand {
                .then(
                   ((RequiredArgumentBuilder)this.handler
                         .argument("profile", ProfileArgumentType.profile())
-                        .requires(iSender -> iSender.hasPermission("command.RSereneLogin.profile.remove")))
+                        .requires(iSender -> iSender.hasPermission("command.RSLV.profile.remove")))
                      .executes(this::executeRemove)
                )
          );
@@ -184,7 +184,7 @@ public class MProfileCommand {
    }
 
    private void processCreate(CommandContext<ISender> context, String name, UUID uuid) throws SQLException {
-      RSereneLoginCore core = CommandHandler.getCore();
+      RSLVCore core = CommandHandler.getCore();
       String nameAllowedRegular = core.getPluginConfig().getNameAllowedRegular();
       if (!ValueUtil.isEmpty(nameAllowedRegular) && !Pattern.matches(nameAllowedRegular, name)) {
          ((ISender)context.getSource())

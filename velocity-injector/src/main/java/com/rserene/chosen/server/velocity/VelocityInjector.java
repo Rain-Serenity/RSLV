@@ -22,20 +22,20 @@ import java.util.Map.Entry;
 import java.util.function.Supplier;
 import com.rserene.chosen.server.api.internal.injector.Injector;
 import com.rserene.chosen.server.api.internal.logger.LoggerProvider;
-import com.rserene.chosen.server.api.internal.main.RSereneLoginCoreAPI;
+import com.rserene.chosen.server.api.internal.main.RSLVCoreAPI;
 import com.rserene.chosen.server.api.internal.util.reflect.NoSuchEnumException;
 import com.rserene.chosen.server.api.internal.util.reflect.ReflectUtil;
-import com.rserene.chosen.server.velocity.injector.handler.RSereneLoginInitialLoginSessionHandler;
-import com.rserene.chosen.server.velocity.injector.redirect.auth.RSereneLoginEncryptionResponse;
-import com.rserene.chosen.server.velocity.injector.redirect.auth.RSereneLoginServerLogin;
+import com.rserene.chosen.server.velocity.injector.handler.RSLVInitialLoginSessionHandler;
+import com.rserene.chosen.server.velocity.injector.redirect.auth.RSLVEncryptionResponse;
+import com.rserene.chosen.server.velocity.injector.redirect.auth.RSLVServerLogin;
 import com.rserene.chosen.server.velocity.injector.redirect.chat.PlayerSessionPacketBlocker;
 
 public class VelocityInjector implements Injector {
-   public void inject(RSereneLoginCoreAPI RSereneLoginCoreAPI) throws NoSuchFieldException, ClassNotFoundException, NoSuchMethodException, IllegalAccessException, InvocationTargetException, NoSuchEnumException {
-      RSereneLoginInitialLoginSessionHandler.init();
+   public void inject(RSLVCoreAPI RSLVCoreAPI) throws NoSuchFieldException, ClassNotFoundException, NoSuchMethodException, IllegalAccessException, InvocationTargetException, NoSuchEnumException {
+      RSLVInitialLoginSessionHandler.init();
       PacketRegistry serverbound = this.getServerboundPacketRegistry(StateRegistry.LOGIN);
-      this.redirectInput(serverbound, EncryptionResponsePacket.class, () -> new RSereneLoginEncryptionResponse(RSereneLoginCoreAPI));
-      this.redirectInput(serverbound, ServerLoginPacket.class, () -> new RSereneLoginServerLogin(RSereneLoginCoreAPI));
+      this.redirectInput(serverbound, EncryptionResponsePacket.class, () -> new RSLVEncryptionResponse(RSLVCoreAPI));
+      this.redirectInput(serverbound, ServerLoginPacket.class, () -> new RSLVServerLogin(RSLVCoreAPI));
    }
 
    public void registerChatSession(Map<Integer, Integer> packetMapping) {

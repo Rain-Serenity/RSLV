@@ -7,14 +7,14 @@ import com.rserene.chosen.server.velocity.impl.VelocitySender;
 import java.util.List;
 
 public class CommandHandler {
-   private final RSereneLoginVelocity multiLoginVelocity;
+   private final RSLVVelocity multiLoginVelocity;
    private final SimpleCommand simpleCommand = new SimpleCommand() {
       public void execute(Invocation invocation) {
          String[] arguments = (String[])invocation.arguments();
          String[] ns = new String[arguments.length + 1];
          System.arraycopy(arguments, 0, ns, 1, arguments.length);
          ns[0] = invocation.alias();
-         CommandHandler.this.multiLoginVelocity.getRSereneLoginCoreAPI().getCommandHandler().execute(new VelocitySender(invocation.source()), ns);
+         CommandHandler.this.multiLoginVelocity.getRSLVCoreAPI().getCommandHandler().execute(new VelocitySender(invocation.source()), ns);
       }
 
       public List<String> suggest(Invocation invocation) {
@@ -22,11 +22,11 @@ public class CommandHandler {
          String[] ns = new String[arguments.length + 1];
          System.arraycopy(arguments, 0, ns, 1, arguments.length);
          ns[0] = invocation.alias();
-         return CommandHandler.this.multiLoginVelocity.getRSereneLoginCoreAPI().getCommandHandler().tabComplete(new VelocitySender(invocation.source()), ns);
+         return CommandHandler.this.multiLoginVelocity.getRSLVCoreAPI().getCommandHandler().tabComplete(new VelocitySender(invocation.source()), ns);
       }
    };
 
-   public CommandHandler(RSereneLoginVelocity multiLoginVelocity) {
+   public CommandHandler(RSLVVelocity multiLoginVelocity) {
       this.multiLoginVelocity = multiLoginVelocity;
    }
 

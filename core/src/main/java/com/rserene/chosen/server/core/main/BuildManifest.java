@@ -7,12 +7,12 @@ import lombok.Generated;
 import com.rserene.chosen.server.api.internal.logger.LoggerProvider;
 
 public class BuildManifest {
-   private final RSereneLoginCore core;
+   private final RSLVCore core;
    private String buildType;
    private Date buildDate;
    private String version;
 
-   public BuildManifest(RSereneLoginCore core) {
+   public BuildManifest(RSLVCore core) {
       this.core = core;
    }
 
@@ -26,12 +26,12 @@ public class BuildManifest {
 
    public void checkStable() {
       if (!this.buildType.equalsIgnoreCase("final")) {
-         LoggerProvider.getLogger().warn("当前 RSereneLogin 构建不是正式版本，请谨慎用于生产环境。");
+         LoggerProvider.getLogger().warn("当前 RSLV 构建不是正式版本，请谨慎用于生产环境。");
       }
    }
 
    @Generated
-   public RSereneLoginCore getCore() {
+   public RSLVCore getCore() {
       return this.core;
    }
 

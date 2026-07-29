@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.Generated;
 import com.rserene.chosen.server.api.internal.logger.LoggerProvider;
-import com.rserene.chosen.server.api.internal.main.RSereneLoginCoreAPI;
+import com.rserene.chosen.server.api.internal.main.RSLVCoreAPI;
 import com.rserene.chosen.server.api.internal.plugin.IPlugin;
 import com.rserene.chosen.server.api.internal.util.IOUtil;
 import com.rserene.chosen.server.flows.workflows.ParallelFlows;
@@ -37,8 +37,8 @@ import com.rserene.chosen.server.loader.library.Library;
 import com.rserene.chosen.server.loader.task.LibraryDownloadFlows;
 
 public class PluginLoader {
-   public static final String nestJarName = "RSereneLogin-Core.JarFile";
-   public static final String coreClassName = "com.rserene.chosen.server.core.main.RSereneLoginCore";
+   public static final String nestJarName = "RSLV-Core.JarFile";
+   public static final String coreClassName = "com.rserene.chosen.server.core.main.RSLVCore";
    public static final Map<Library, String> libraryDigestMap;
    public static final Set<Library> libraries;
    public static final List<String> repositories;
@@ -50,7 +50,7 @@ public class PluginLoader {
       PluginLoader.class.getClassLoader(),
       Stream.of("com.rserene.chosen.server.", "java.", "net.minecraft.", "com.mojang.", "org.bukkit.").collect(Collectors.toSet())
    );
-   private RSereneLoginCoreAPI coreObject;
+   private RSLVCoreAPI coreObject;
 
    public PluginLoader(IPlugin plugin) {
       this.plugin = plugin;
@@ -108,7 +108,7 @@ public class PluginLoader {
          this.pluginClassLoader.addURL(file.toURI().toURL());
       }
 
-      this.loadNestJar("RSereneLogin-Core.JarFile", this.pluginClassLoader);
+      this.loadNestJar("RSLV-Core.JarFile", this.pluginClassLoader);
 
       for (String addition : additions) {
          this.loadNestJar(addition, this.pluginClassLoader);
@@ -136,12 +136,12 @@ public class PluginLoader {
    }
 
    private void loadCore() throws Exception {
-      Class<?> coreClass = this.findClass("com.rserene.chosen.server.core.main.RSereneLoginCore");
+      Class<?> coreClass = this.findClass("com.rserene.chosen.server.core.main.RSLVCore");
 
       for (Constructor<?> constructor : coreClass.getDeclaredConstructors()) {
          Class<?>[] parameterTypes = constructor.getParameterTypes();
          if (parameterTypes.length == 1 && parameterTypes[0] == IPlugin.class) {
-            this.coreObject = (RSereneLoginCoreAPI)constructor.newInstance(this.plugin);
+            this.coreObject = (RSLVCoreAPI)constructor.newInstance(this.plugin);
             return;
          }
       }
@@ -208,7 +208,7 @@ public class PluginLoader {
    }
 
    @Generated
-   public RSereneLoginCoreAPI getCoreObject() {
+   public RSLVCoreAPI getCoreObject() {
       return this.coreObject;
    }
 

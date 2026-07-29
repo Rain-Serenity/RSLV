@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
 import lombok.Generated;
 import com.rserene.chosen.server.api.internal.auth.AuthResult.Result;
 import com.rserene.chosen.server.api.internal.logger.LoggerProvider;
-import com.rserene.chosen.server.api.internal.main.RSereneLoginCoreAPI;
+import com.rserene.chosen.server.api.internal.main.RSLVCoreAPI;
 import com.rserene.chosen.server.api.internal.skinrestorer.SkinRestorerResult;
 import com.rserene.chosen.server.api.internal.util.Pair;
 import com.rserene.chosen.server.api.internal.util.reflect.Accessor;
@@ -36,7 +36,7 @@ import com.rserene.chosen.server.api.internal.util.reflect.ReflectUtil;
 import com.rserene.chosen.server.core.auth.LoginAuthResult;
 import net.kyori.adventure.text.Component;
 
-public class RSereneLoginInitialLoginSessionHandler {
+public class RSLVInitialLoginSessionHandler {
    private static EnumAccessor loginStatsEnumAccessor;
    private static Accessor initialLoginSessionHandlerAccessor;
    private static Enum<?> loginStateEnum$LOGIN_PACKET_EXPECTED;
@@ -54,7 +54,7 @@ public class RSereneLoginInitialLoginSessionHandler {
    private static MethodHandle authSessionHandler_allArgsConstructor;
    private static boolean authSessionHandlerRequiresServerIdHash;
    private final InitialLoginSessionHandler initialLoginSessionHandler;
-   private final RSereneLoginCoreAPI RSereneLoginCoreAPI;
+   private final RSLVCoreAPI RSLVCoreAPI;
    private final VelocityServer server;
    private final MinecraftConnection mcConnection;
    private final LoginInboundConnection inbound;
@@ -62,9 +62,9 @@ public class RSereneLoginInitialLoginSessionHandler {
    private byte[] verify;
    private boolean encrypted = false;
 
-   public RSereneLoginInitialLoginSessionHandler(InitialLoginSessionHandler initialLoginSessionHandler, RSereneLoginCoreAPI RSereneLoginCoreAPI) {
+   public RSLVInitialLoginSessionHandler(InitialLoginSessionHandler initialLoginSessionHandler, RSLVCoreAPI RSLVCoreAPI) {
       this.initialLoginSessionHandler = initialLoginSessionHandler;
-      this.RSereneLoginCoreAPI = RSereneLoginCoreAPI;
+      this.RSLVCoreAPI = RSLVCoreAPI;
 
       try {
          this.server = (VelocityServer)getServerField.invoke((InitialLoginSessionHandler)initialLoginSessionHandler);
@@ -152,13 +152,13 @@ public class RSereneLoginInitialLoginSessionHandler {
          String username = login.getUsername();
          String serverId = EncryptionUtils.generateServerId(decryptedSharedSecret, serverKeyPair.getPublic());
          String playerIp = ((InetSocketAddress)this.mcConnection.getRemoteAddress()).getHostString();
-         this.RSereneLoginCoreAPI
+         this.RSLVCoreAPI
             .getPlugin()
             .getRunServer()
             .getScheduler()
             .runTaskAsync(
                () -> {
-                  LoginAuthResult result = (LoginAuthResult)this.RSereneLoginCoreAPI.getAuthHandler().auth(username, serverId, playerIp);
+                  LoginAuthResult result = (LoginAuthResult)this.RSLVCoreAPI.getAuthHandler().auth(username, serverId, playerIp);
 
                   try {
                      if ((Boolean)this.mcConnection.getChannel().eventLoop().submit(() -> {
@@ -179,7 +179,7 @@ public class RSereneLoginInitialLoginSessionHandler {
                            com.rserene.chosen.server.api.profile.GameProfile gameProfile = result.getResponse();
 
                            try {
-                              SkinRestorerResult restorerResult = this.RSereneLoginCoreAPI.getSkinRestorerHandler().doRestorer(result);
+                              SkinRestorerResult restorerResult = this.RSLVCoreAPI.getSkinRestorerHandler().doRestorer(result);
                               if (restorerResult.getThrowable() != null) {
                                  LoggerProvider.getLogger().error("An exception occurred while processing the skin repair.", restorerResult.getThrowable());
                               }
@@ -244,7 +244,7 @@ public class RSereneLoginInitialLoginSessionHandler {
                   } catch (Throwable e) {
                      LoggerProvider.getLogger().error("An exception occurred while processing validation results.", e);
                      if (this.isEncrypted()) {
-                        this.getInbound().disconnect(Component.text(this.RSereneLoginCoreAPI.getLanguageHandler().getMessage("auth_error", new Pair[0])));
+                        this.getInbound().disconnect(Component.text(this.RSLVCoreAPI.getLanguageHandler().getMessage("auth_error", new Pair[0])));
                      }
 
                      this.mcConnection.close(true);
@@ -271,8 +271,8 @@ public class RSereneLoginInitialLoginSessionHandler {
    }
 
    @Generated
-   public RSereneLoginCoreAPI getRSereneLoginCoreAPI() {
-      return this.RSereneLoginCoreAPI;
+   public RSLVCoreAPI getRSLVCoreAPI() {
+      return this.RSLVCoreAPI;
    }
 
    @Generated

@@ -15,7 +15,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "RSereneLogin"
+rootProject.name = "RSLV"
 
 include("common")
 include("core")

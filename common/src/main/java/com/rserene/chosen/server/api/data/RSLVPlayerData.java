@@ -6,7 +6,7 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
 @ApiStatus.NonExtendable
-public interface RSereneLoginPlayerData {
+public interface RSLVPlayerData {
    @NotNull
    GameProfile getOnlineProfile();
 

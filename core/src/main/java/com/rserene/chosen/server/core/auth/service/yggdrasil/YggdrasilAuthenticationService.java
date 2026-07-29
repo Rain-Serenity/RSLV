@@ -11,14 +11,14 @@ import com.rserene.chosen.server.api.internal.util.ValueUtil;
 import com.rserene.chosen.server.api.profile.GameProfile;
 import com.rserene.chosen.server.core.configuration.service.BaseServiceConfig;
 import com.rserene.chosen.server.core.configuration.service.yggdrasil.BaseYggdrasilServiceConfig;
-import com.rserene.chosen.server.core.main.RSereneLoginCore;
+import com.rserene.chosen.server.core.main.RSLVCore;
 import com.rserene.chosen.server.flows.workflows.EntrustFlows;
 import com.rserene.chosen.server.flows.workflows.Signal;
 
 public class YggdrasilAuthenticationService {
-   private final RSereneLoginCore core;
+   private final RSLVCore core;
 
-   public YggdrasilAuthenticationService(RSereneLoginCore core) {
+   public YggdrasilAuthenticationService(RSLVCore core) {
       this.core = core;
    }
 

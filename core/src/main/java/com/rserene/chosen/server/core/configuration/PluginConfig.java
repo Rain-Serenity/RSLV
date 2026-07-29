@@ -28,7 +28,7 @@ import com.rserene.chosen.server.api.service.ServiceType;
 import com.rserene.chosen.server.core.configuration.service.BaseServiceConfig;
 import com.rserene.chosen.server.core.configuration.service.yggdrasil.LittleSkinYggdrasilServiceConfig;
 import com.rserene.chosen.server.core.configuration.service.yggdrasil.OfficialYggdrasilServiceConfig;
-import com.rserene.chosen.server.core.main.RSereneLoginCore;
+import com.rserene.chosen.server.core.main.RSLVCore;
 import org.spongepowered.configurate.CommentedConfigurationNode;
 import org.spongepowered.configurate.serialize.SerializationException;
 import org.spongepowered.configurate.yaml.YamlConfigurationLoader;
@@ -43,13 +43,13 @@ public class PluginConfig {
    private SqlConfig sqlConfig;
    private MapperConfig mapperConfig;
    private String nameAllowedRegular;
-   private final RSereneLoginCore core;
+   private final RSLVCore core;
    private boolean welcomeMsg;
    private Map<Integer, BaseServiceConfig> serviceIdMap = new HashMap<>();
    private long confirmCommandValidTimeMills;
    private long linkAcceptValidTimeMills;
 
-   public PluginConfig(File dataFolder, RSereneLoginCore core) {
+   public PluginConfig(File dataFolder, RSLVCore core) {
       this.dataFolder = dataFolder;
       this.core = core;
    }

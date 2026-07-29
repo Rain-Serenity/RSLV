@@ -15,7 +15,7 @@ import com.rserene.chosen.server.api.profile.GameProfile;
 import com.rserene.chosen.server.api.profile.Property;
 import com.rserene.chosen.server.core.configuration.SkinRestorerConfig;
 import com.rserene.chosen.server.core.configuration.service.BaseServiceConfig;
-import com.rserene.chosen.server.core.main.RSereneLoginCore;
+import com.rserene.chosen.server.core.main.RSLVCore;
 import okhttp3.MediaType;
 import okhttp3.MultipartBody;
 import okhttp3.OkHttpClient;
@@ -25,14 +25,14 @@ import okhttp3.Response;
 import okhttp3.Request.Builder;
 
 public class SkinRestorerFlows implements Callable<SkinRestorerResultImpl> {
-   private final RSereneLoginCore core;
+   private final RSLVCore core;
    private final BaseServiceConfig config;
    private final OkHttpClient okHttpClient;
    private final String skinUrl;
    private final String skinModel;
    private final GameProfile profile;
 
-   protected SkinRestorerFlows(RSereneLoginCore core, BaseServiceConfig config, OkHttpClient okHttpClient, String skinUrl, String skinModel, GameProfile profile) {
+   protected SkinRestorerFlows(RSLVCore core, BaseServiceConfig config, OkHttpClient okHttpClient, String skinUrl, String skinModel, GameProfile profile) {
       this.core = core;
       this.config = config;
       this.okHttpClient = okHttpClient;
@@ -53,7 +53,7 @@ public class SkinRestorerFlows implements Callable<SkinRestorerResultImpl> {
       if (this.config.getSkinRestorer().getMethod() == SkinRestorerConfig.Method.UPLOAD) {
          request = new Builder()
             .url("https://api.mineskin.org/generate/upload")
-            .header("User-Agent", "RSereneLogin/1.1.1")
+            .header("User-Agent", "RSLV/1.1.1")
             .post(
                new okhttp3.MultipartBody.Builder()
                   .setType(MultipartBody.FORM)
@@ -102,7 +102,7 @@ public class SkinRestorerFlows implements Callable<SkinRestorerResultImpl> {
    }
 
    private byte[] requireValidSkin(String skinUrl, String model) throws IOException {
-      Request request = new Builder().get().header("User-Agent", "RSereneLogin/1.1.1").url(skinUrl).build();
+      Request request = new Builder().get().header("User-Agent", "RSLV/1.1.1").url(skinUrl).build();
       byte[] bytes = Objects.requireNonNull(this.okHttpClient.newCall(request).execute().body()).bytes();
 
       try (ByteArrayInputStream bais = new ByteArrayInputStream(bytes)) {

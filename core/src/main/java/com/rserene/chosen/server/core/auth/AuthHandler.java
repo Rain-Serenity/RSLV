@@ -10,14 +10,14 @@ import com.rserene.chosen.server.core.auth.service.yggdrasil.YggdrasilAuthentica
 import com.rserene.chosen.server.core.auth.validate.ValidateAuthenticationResult;
 import com.rserene.chosen.server.core.auth.validate.ValidateAuthenticationService;
 import com.rserene.chosen.server.core.handle.PlayerHandler;
-import com.rserene.chosen.server.core.main.RSereneLoginCore;
+import com.rserene.chosen.server.core.main.RSLVCore;
 
 public class AuthHandler implements AuthAPI {
-   private final RSereneLoginCore core;
+   private final RSLVCore core;
    private final YggdrasilAuthenticationService yggdrasilAuthenticationService;
    private final ValidateAuthenticationService validateAuthenticationService;
 
-   public AuthHandler(RSereneLoginCore core) {
+   public AuthHandler(RSLVCore core) {
       this.core = core;
       this.yggdrasilAuthenticationService = new YggdrasilAuthenticationService(core);
       this.validateAuthenticationService = new ValidateAuthenticationService(core);
@@ -101,7 +101,7 @@ public class AuthHandler implements AuthAPI {
    }
 
    @Generated
-   public RSereneLoginCore getCore() {
+   public RSLVCore getCore() {
       return this.core;
    }
 

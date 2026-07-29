@@ -53,7 +53,7 @@ project(":core") {
     }
 
     tasks.named("jar", Jar) {
-        archiveFileName = "RSereneLogin-Core.JarFile"
+        archiveFileName = "RSLV-Core.JarFile"
     }
 }
 
@@ -62,11 +62,11 @@ project(":velocity-injector") {
         compileOnly project(":common")
         compileOnly project(":core")
         compileOnly "org.projectlombok:lombok:1.18.38"
-        compileOnly files(rootProject.file("libs/velocity-3.5.0-SNAPSHOT-605.jar"))
+        compileOnly files(rootProject.file("libs/velocity-4.1.0-SNAPSHOT-10.jar"))
     }
 
     tasks.named("jar", Jar) {
-        archiveFileName = "RSereneLogin-Velocity-Injector.JarFile"
+        archiveFileName = "RSLV-Velocity-Injector.JarFile"
     }
 }
 
@@ -74,11 +74,11 @@ project(":velocity") {
     dependencies {
         implementation project(":common")
         compileOnly "org.projectlombok:lombok:1.18.38"
-        compileOnly files(rootProject.file("libs/velocity-3.5.0-SNAPSHOT-605.jar"))
+        compileOnly files(rootProject.file("libs/velocity-4.1.0-SNAPSHOT-10.jar"))
     }
 
     tasks.named("jar", Jar) {
-        archiveBaseName = "RSereneLogin-Velocity"
+        archiveBaseName = "RSLV-Velocity"
         archiveVersion = "1.0-SNAPSHOT"
         duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 
@@ -98,7 +98,7 @@ project(":velocity") {
             attributes(
                 "Manifest-Version": "1.0",
                 "Built-By": "Chosen_1st",
-                "Build-Source": "RSereneLogin Velocity 1.0",
+                "Build-Source": "RSLV Velocity 1.0",
                 "Multi-Release": "true"
             )
         }

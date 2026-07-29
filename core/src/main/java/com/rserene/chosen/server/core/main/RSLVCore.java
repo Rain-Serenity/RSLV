@@ -9,12 +9,12 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.UUID;
 import lombok.Generated;
-import com.rserene.chosen.server.api.RSereneLoginAPI;
-import com.rserene.chosen.server.api.RSereneLoginAPIProvider;
+import com.rserene.chosen.server.api.RSLVAPI;
+import com.rserene.chosen.server.api.RSLVAPIProvider;
 import com.rserene.chosen.server.api.MapperConfigAPI;
-import com.rserene.chosen.server.api.data.RSereneLoginPlayerData;
+import com.rserene.chosen.server.api.data.RSLVPlayerData;
 import com.rserene.chosen.server.api.internal.logger.LoggerProvider;
-import com.rserene.chosen.server.api.internal.main.RSereneLoginCoreAPI;
+import com.rserene.chosen.server.api.internal.main.RSLVCoreAPI;
 import com.rserene.chosen.server.api.internal.plugin.IPlugin;
 import com.rserene.chosen.server.api.profile.GameProfile;
 import com.rserene.chosen.server.api.profile.Property;
@@ -32,7 +32,7 @@ import com.rserene.chosen.server.core.skinrestorer.SkinRestorerCore;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class RSereneLoginCore implements RSereneLoginCoreAPI, RSereneLoginAPI {
+public class RSLVCore implements RSLVCoreAPI, RSLVAPI {
    private final IPlugin plugin;
    private final BuildManifest buildManifest;
    private final SQLManager sqlManager;
@@ -44,9 +44,9 @@ public class RSereneLoginCore implements RSereneLoginCoreAPI, RSereneLoginAPI {
    private final PlayerHandler playerHandler;
    private final CacheWhitelistHandler cacheWhitelistHandler;
    private final Gson gson;
-   private final String httpRequestHeaderUserAgent = "RSereneLogin/1.1.1";
+   private final String httpRequestHeaderUserAgent = "RSLV/1.1.1";
 
-   public RSereneLoginCore(IPlugin plugin) {
+   public RSLVCore(IPlugin plugin) {
       this.plugin = plugin;
       this.buildManifest = new BuildManifest(this);
       this.languageHandler = new LanguageHandler(this);
@@ -65,11 +65,11 @@ public class RSereneLoginCore implements RSereneLoginCoreAPI, RSereneLoginAPI {
    }
 
    private void showBanner() {
-      this.plugin.getRunServer().getConsoleSender().sendMessagePL("\u001b[40;36mRSereneLogin - 正版与 LittleSkin 登录\u001b[0m");
+      this.plugin.getRunServer().getConsoleSender().sendMessagePL("\u001b[40;36mRSLV - 正版与 LittleSkin 登录\u001b[0m");
    }
 
    public void load() throws IOException, SQLException, ClassNotFoundException, URISyntaxException {
-      RSereneLoginAPIProvider.setApi(this);
+      RSLVAPIProvider.setApi(this);
       this.showBanner();
       this.buildManifest.read();
       this.buildManifest.checkStable();
@@ -81,7 +81,7 @@ public class RSereneLoginCore implements RSereneLoginCoreAPI, RSereneLoginAPI {
       LoggerProvider.getLogger()
          .info(
             String.format(
-               "Loaded, using RSereneLogin v%s on %s - %s",
+               "Loaded, using RSLV v%s on %s - %s",
                this.buildManifest.getVersion(),
                this.plugin.getRunServer().getName(),
                this.plugin.getRunServer().getVersion()
@@ -123,7 +123,7 @@ public class RSereneLoginCore implements RSereneLoginCoreAPI, RSereneLoginAPI {
    }
 
    @Nullable
-   public RSereneLoginPlayerData getPlayerData(@NotNull UUID inGameUUID) {
+   public RSLVPlayerData getPlayerData(@NotNull UUID inGameUUID) {
       return this.playerHandler.getPlayerData(inGameUUID);
    }
 
@@ -184,6 +184,6 @@ public class RSereneLoginCore implements RSereneLoginCoreAPI, RSereneLoginAPI {
 
    @Generated
    public String getHttpRequestHeaderUserAgent() {
-      return "RSereneLogin/1.1.1";
+      return "RSLV/1.1.1";
    }
 }

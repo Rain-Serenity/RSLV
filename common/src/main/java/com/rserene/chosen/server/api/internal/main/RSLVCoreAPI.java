@@ -10,7 +10,7 @@ import com.rserene.chosen.server.api.internal.skinrestorer.SkinRestorerAPI;
 import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
-public interface RSereneLoginCoreAPI {
+public interface RSLVCoreAPI {
    void load() throws Exception;
 
    void close() throws Exception;

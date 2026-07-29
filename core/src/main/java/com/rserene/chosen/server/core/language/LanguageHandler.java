@@ -16,13 +16,13 @@ import com.rserene.chosen.server.api.internal.logger.LoggerProvider;
 import com.rserene.chosen.server.api.internal.util.IOUtil;
 import com.rserene.chosen.server.api.internal.util.Pair;
 import com.rserene.chosen.server.api.internal.util.ValueUtil;
-import com.rserene.chosen.server.core.main.RSereneLoginCore;
+import com.rserene.chosen.server.core.main.RSLVCore;
 
 public class LanguageHandler implements LanguageAPI {
-   private final RSereneLoginCore core;
+   private final RSLVCore core;
    private Properties language;
 
-   public LanguageHandler(RSereneLoginCore core) {
+   public LanguageHandler(RSLVCore core) {
       this.core = core;
    }
 

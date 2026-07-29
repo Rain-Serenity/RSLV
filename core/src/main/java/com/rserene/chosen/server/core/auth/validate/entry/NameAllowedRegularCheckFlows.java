@@ -4,14 +4,14 @@ import java.util.regex.Pattern;
 import com.rserene.chosen.server.api.internal.util.Pair;
 import com.rserene.chosen.server.api.internal.util.ValueUtil;
 import com.rserene.chosen.server.core.auth.validate.ValidateContext;
-import com.rserene.chosen.server.core.main.RSereneLoginCore;
+import com.rserene.chosen.server.core.main.RSLVCore;
 import com.rserene.chosen.server.flows.workflows.BaseFlows;
 import com.rserene.chosen.server.flows.workflows.Signal;
 
 public class NameAllowedRegularCheckFlows extends BaseFlows<ValidateContext> {
-   private final RSereneLoginCore core;
+   private final RSLVCore core;
 
-   public NameAllowedRegularCheckFlows(RSereneLoginCore core) {
+   public NameAllowedRegularCheckFlows(RSLVCore core) {
       this.core = core;
    }
 

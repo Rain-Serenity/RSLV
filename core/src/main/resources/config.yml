@@ -5,7 +5,7 @@
 #
 #           除了布尔值和整数、浮点数之外的配置，请使用引号包裹起来。
 #
-#    RSereneLogin：仅支持正版与 LittleSkin 登录
+#    RSLV：仅支持正版与 LittleSkin 登录
 #####################################################################
 
 # 开启插件 DEBUG 日志。
@@ -21,7 +21,7 @@ welcomeMsg: true
 
 # 强制使用此登录
 #
-# 即强制使用 RSereneLogin 来登录游戏。
+# 即强制使用 RSLV 来登录游戏。
 # 默认值 true
 forceUseLogin: true
 

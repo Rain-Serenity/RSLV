@@ -4,20 +4,20 @@ import lombok.Generated;
 import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.NonExtendable
-public class RSereneLoginAPIProvider {
-   private static RSereneLoginAPI api;
+public class RSLVAPIProvider {
+   private static RSLVAPI api;
 
    @ApiStatus.Internal
-   public static synchronized void setApi(RSereneLoginAPI api) {
-      if (RSereneLoginAPIProvider.api != null) {
+   public static synchronized void setApi(RSLVAPI api) {
+      if (RSLVAPIProvider.api != null) {
          throw new UnsupportedOperationException("duplicate api.");
       }
 
-      RSereneLoginAPIProvider.api = api;
+      RSLVAPIProvider.api = api;
    }
 
    @Generated
-   public static RSereneLoginAPI getApi() {
+   public static RSLVAPI getApi() {
       return api;
    }
 }

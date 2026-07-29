@@ -21,8 +21,8 @@ public class SqlConfig {
       int port = ((CommentedConfigurationNode)node.node(new Object[]{"port"})).getInt(3306);
       String username = ((CommentedConfigurationNode)node.node(new Object[]{"username"})).getString("root");
       String password = ((CommentedConfigurationNode)node.node(new Object[]{"password"})).getString("root");
-      String database = ((CommentedConfigurationNode)node.node(new Object[]{"database"})).getString("RSereneLogin");
-      String tablePrefix = ((CommentedConfigurationNode)node.node(new Object[]{"tablePrefix"})).getString("RSereneLogin");
+      String database = ((CommentedConfigurationNode)node.node(new Object[]{"database"})).getString("RSLV");
+      String tablePrefix = ((CommentedConfigurationNode)node.node(new Object[]{"tablePrefix"})).getString("RSLV");
       String connectUrl = ((CommentedConfigurationNode)node.node(new Object[]{"connectUrl"})).getString("");
       return new SqlConfig(backend, ip, port, username, password, database, tablePrefix, connectUrl);
    }

@@ -2,14 +2,14 @@ package com.rserene.chosen.server.core.auth.validate.entry;
 
 import com.rserene.chosen.server.core.auth.validate.ValidateContext;
 import com.rserene.chosen.server.core.database.table.UserDataTableV3;
-import com.rserene.chosen.server.core.main.RSereneLoginCore;
+import com.rserene.chosen.server.core.main.RSLVCore;
 import com.rserene.chosen.server.flows.workflows.BaseFlows;
 import com.rserene.chosen.server.flows.workflows.Signal;
 
 public class InitialLoginDataFlows extends BaseFlows<ValidateContext> {
-   private final RSereneLoginCore core;
+   private final RSLVCore core;
 
-   public InitialLoginDataFlows(RSereneLoginCore core) {
+   public InitialLoginDataFlows(RSLVCore core) {
       this.core = core;
    }
 

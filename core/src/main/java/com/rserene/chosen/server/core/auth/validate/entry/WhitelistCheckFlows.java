@@ -2,14 +2,14 @@ package com.rserene.chosen.server.core.auth.validate.entry;
 
 import java.util.Locale;
 import com.rserene.chosen.server.core.auth.validate.ValidateContext;
-import com.rserene.chosen.server.core.main.RSereneLoginCore;
+import com.rserene.chosen.server.core.main.RSLVCore;
 import com.rserene.chosen.server.flows.workflows.BaseFlows;
 import com.rserene.chosen.server.flows.workflows.Signal;
 
 public class WhitelistCheckFlows extends BaseFlows<ValidateContext> {
-   private final RSereneLoginCore core;
+   private final RSLVCore core;
 
-   public WhitelistCheckFlows(RSereneLoginCore core) {
+   public WhitelistCheckFlows(RSLVCore core) {
       this.core = core;
    }
 

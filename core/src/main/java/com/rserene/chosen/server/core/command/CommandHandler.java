@@ -20,22 +20,22 @@ import com.rserene.chosen.server.api.internal.plugin.ISender;
 import com.rserene.chosen.server.api.internal.util.Pair;
 import com.rserene.chosen.server.api.profile.GameProfile;
 import com.rserene.chosen.server.core.command.commands.RootCommand;
-import com.rserene.chosen.server.core.main.RSereneLoginCore;
+import com.rserene.chosen.server.core.main.RSLVCore;
 
 public class CommandHandler implements CommandAPI {
-   private static RSereneLoginCore core;
+   private static RSLVCore core;
    private static BuiltInExceptions builtInExceptions;
    private final CommandDispatcher<ISender> dispatcher;
    private final SecondaryConfirmationHandler secondaryConfirmationHandler;
 
-   public CommandHandler(RSereneLoginCore core) {
+   public CommandHandler(RSLVCore core) {
       CommandHandler.core = core;
       this.dispatcher = new CommandDispatcher();
       this.secondaryConfirmationHandler = new SecondaryConfirmationHandler();
    }
 
    public void init() {
-      this.dispatcher.register(new RootCommand(this).register(this.literal("rserenelogin")));
+      this.dispatcher.register(new RootCommand(this).register(this.literal("RSLV")));
       this.dispatcher.register(new RootCommand(this).register(this.literal("rsl")));
       CommandSyntaxException.BUILT_IN_EXCEPTIONS = builtInExceptions = new BuiltInExceptions(core);
    }
@@ -63,7 +63,7 @@ public class CommandHandler implements CommandAPI {
    }
 
    public List<String> tabComplete(ISender sender, String args) {
-      if (!sender.hasPermission("command.RSereneLogin.tab.complete")) {
+      if (!sender.hasPermission("command.RSLV.tab.complete")) {
          return Collections.emptyList();
       }
 
@@ -127,7 +127,7 @@ public class CommandHandler implements CommandAPI {
    }
 
    @Generated
-   public static RSereneLoginCore getCore() {
+   public static RSLVCore getCore() {
       return core;
    }
 
