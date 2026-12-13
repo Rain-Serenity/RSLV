@@ -8,96 +8,51 @@
 #    RSLV：仅支持正版与 LittleSkin 登录
 #####################################################################
 
-# 开启插件 DEBUG 日志。
-#
-# 此选项将会把插件内所有 DEBUG 日志转换成 INFO 日志。
+# 开启插件 DEBUG 日志（把所有 DEBUG 日志转换成 INFO 日志）。
 # 默认值 false
 debug: false
 
 # 向登录成功的玩家发送欢迎消息。
-#
 # 默认值 true
 welcomeMsg: true
 
-# 强制使用此登录
-#
-# 即强制使用 RSLV 来登录游戏。
+# 强制使用 RSLV 登录：未通过 RSLV 验证的玩家将被踢出。
 # 默认值 true
 forceUseLogin: true
 
-# 设置用户名正则约束。
-# 若不匹配将会拒绝指令或当前玩家的登录请求。
-# 如果此值留空，则不启用此功能。
-#
+# 用户名正则约束，留空则不启用。
 # 默认值 ‘^[0-9a-zA-Z_]{3,16}$’
 nameAllowedRegular: '^[0-9a-zA-Z_]{3,16}$'
 
-# 在线档案在用户名重复时末尾是否补全数字以允许登录服务器
-# 意思是名字冲突了在它的名字后面加个数字
-# 比如 Steven 登录游戏后发现名字被别人占用了，那它在游戏里面的名字就为 Steven1
-#
+# 游戏内名称被占用时，是否自动在末尾补数字。
 # 默认值 true
 nameCorrect: true
 
-# 当在线档案改名后是否自动 erase 老的档案用户名称并且分配在线档案用户名给当前档案使用（不忽略重名检查）
-#
+# 在线档案改名后，是否自动释放旧名称并使用新名称。
 # 默认值 true
 autoNameChange: true
 
-# 风险指令二次确认过期时间设置
-#
-# 默认值 15000
-confirmCommandValidTimeMills: 15000
-
-# link指令接受过期时间设置
-#
-# 默认值 30000
-linkAcceptValidTimeMills: 30000
+# 外置登录（LittleSkin 等）玩家是否屏蔽客户端带来的 profile public key。
+# 这类公钥不是该档案签发的，Paper 26.x 会以 “Invalid signature for profile public key” 踢人；
+# 开启后会丢弃其聊天会话公钥包（代价是该玩家聊天为未签名模式）。
+# 默认值 true
+stripThirdPartyProfileKey: true
 
 # 插件数据设置
 sql:
 
-  # 数据库类型设置
-  #
-  # 请使用以下值:
-  #   H2
-  #   MYSQL
-  # 默认值 ‘H2’
+  # 数据库类型：H2 或 MYSQL
   backend: 'H2'
 
-  # 数据库访问地址
-  #
-  # 默认值 ‘127.0.0.1’
+  # 数据库地址 / 端口 / 用户名 / 密码 / 库名
   ip: 127.0.0.1
-
-  # 端口
-  #
-  # 默认值 ‘3306’
   port: 3306
-
-  # 用户名
-  #
-  # 默认值 ‘root’
   username: root
-
-  # 访问密码
-  #
-  # 默认值 ‘root’
   password: root
-
-  # 数据库名称
-  #
-  # 默认值 ‘rslogin’
   database: rslogin
 
-  # 使用的数据表前缀。
-  #
-  # 使用时将会补充后缀符号 ‘_’
-  # 请不要随意更改它，否则数据将消失
-  # 默认值 ‘rslogin’
+  # 数据表前缀，使用时会补充后缀符号 ‘_’，请不要随意更改，否则数据将消失
   tablePrefix: rslogin
 
-  # 高级设定，指定连接 URL
-  #
-  # 默认值 ’‘
+  # 高级设定，指定连接 URL，留空则使用默认
   connectUrl: ''

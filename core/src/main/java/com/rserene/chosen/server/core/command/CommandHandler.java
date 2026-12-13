@@ -15,53 +15,49 @@ import java.util.concurrent.CompletableFuture;
 import lombok.Generated;
 import com.rserene.chosen.server.api.internal.command.CommandAPI;
 import com.rserene.chosen.server.api.internal.logger.LoggerProvider;
-import com.rserene.chosen.server.api.internal.plugin.IPlayer;
 import com.rserene.chosen.server.api.internal.plugin.ISender;
-import com.rserene.chosen.server.api.internal.util.Pair;
-import com.rserene.chosen.server.api.profile.GameProfile;
 import com.rserene.chosen.server.core.command.commands.RootCommand;
 import com.rserene.chosen.server.core.main.RSLVCore;
 
 public class CommandHandler implements CommandAPI {
    private static RSLVCore core;
-   private static BuiltInExceptions builtInExceptions;
-   private final CommandDispatcher<ISender> dispatcher;
-   private final SecondaryConfirmationHandler secondaryConfirmationHandler;
+   private final CommandDispatcher<ISender> dispatcher = new CommandDispatcher<>();
 
    public CommandHandler(RSLVCore core) {
       CommandHandler.core = core;
-      this.dispatcher = new CommandDispatcher();
-      this.secondaryConfirmationHandler = new SecondaryConfirmationHandler();
    }
 
    public void init() {
       this.dispatcher.register(new RootCommand(this).register(this.literal("RSLV")));
       this.dispatcher.register(new RootCommand(this).register(this.literal("rsl")));
-      CommandSyntaxException.BUILT_IN_EXCEPTIONS = builtInExceptions = new BuiltInExceptions(core);
    }
 
+   @Override
    public void execute(ISender sender, String[] args) {
       this.execute(sender, String.join(" ", args));
    }
 
+   @Override
    public void execute(ISender sender, String args) {
-      core.getPlugin().getRunServer().getScheduler().runTaskAsync(() -> {
+      core.getPlugin().getRunServer().getScheduler().submitAsync(() -> {
          try {
             this.dispatcher.execute(args, sender);
          } catch (CommandSyntaxException e) {
             sender.sendMessagePL(e.getRawMessage().getString());
-            LoggerProvider.getLogger().debug(String.format("An expected exception occurs when the %s command is executed.", String.join(" ", args)), e);
+            LoggerProvider.getLogger().debug("An expected exception occurs when the " + args + " command is executed.", e);
          } catch (Exception e) {
             sender.sendMessagePL(core.getLanguageHandler().getMessage("command_error"));
-            LoggerProvider.getLogger().error(String.format("An exception occurs when the %s command is executed.", String.join(" ", args)), e);
+            LoggerProvider.getLogger().error("An exception occurs when the " + args + " command is executed.", e);
          }
       });
    }
 
+   @Override
    public List<String> tabComplete(ISender sender, String[] args) {
       return args.length == 1 ? this.tabComplete(sender, args[0] + " ") : this.tabComplete(sender, String.join(" ", args));
    }
 
+   @Override
    public List<String> tabComplete(ISender sender, String args) {
       if (!sender.hasPermission("command.RSLV.tab.complete")) {
          return Collections.emptyList();
@@ -71,13 +67,11 @@ public class CommandHandler implements CommandAPI {
       List<String> ret = new ArrayList<>();
 
       try {
-         Suggestions suggestions1 = suggestions.get();
-
-         for (Suggestion suggestion : suggestions1.getList()) {
+         for (Suggestion suggestion : suggestions.get().getList()) {
             ret.add(suggestion.getText());
          }
       } catch (Exception e) {
-         LoggerProvider.getLogger().error(String.format("An exception occurred while executing the %s command to complete.", String.join(" ", args)), e);
+         LoggerProvider.getLogger().error("An exception occurred while completing the " + args + " command.", e);
       }
 
       return ret;
@@ -92,52 +86,13 @@ public class CommandHandler implements CommandAPI {
    }
 
    public final void requirePlayer(CommandContext<ISender> context) throws CommandSyntaxException {
-      if (!((ISender)context.getSource()).isPlayer()) {
-         throw builtInExceptions.requirePlayer().create();
-      }
-   }
-
-   public final void requirePlayerAndNoSelf(CommandContext<ISender> context, IPlayer player) throws CommandSyntaxException {
-      if (!((ISender)context.getSource()).isPlayer()) {
-         throw builtInExceptions.requirePlayer().create();
-      }
-
-      if (((ISender)context.getSource()).getAsPlayer().getUniqueId().equals(player.getUniqueId())) {
-         throw builtInExceptions.noSelf().create();
-      }
-   }
-
-   public final Pair<GameProfile, Integer> requireDataCacheArgumentSelf(CommandContext<ISender> context) throws CommandSyntaxException {
-      this.requirePlayer(context);
-      Pair<GameProfile, Integer> profile = core.getPlayerHandler().getPlayerOnlineProfile(((ISender)context.getSource()).getAsPlayer().getUniqueId());
-      if (profile == null) {
-         throw builtInExceptions.cacheNotFoundSelf().create();
-      } else {
-         return profile;
-      }
-   }
-
-   public final Pair<GameProfile, Integer> requireDataCacheArgumentOther(IPlayer player) throws CommandSyntaxException {
-      Pair<GameProfile, Integer> profile = core.getPlayerHandler().getPlayerOnlineProfile(player.getUniqueId());
-      if (profile == null) {
-         throw builtInExceptions.cacheNotFoundOther().create(player.getUniqueId(), player.getName());
-      } else {
-         return profile;
+      if (!context.getSource().isPlayer()) {
+         throw UniversalCommandExceptionType.create(core.getLanguageHandler().getMessage("command_message_require_player"));
       }
    }
 
    @Generated
    public static RSLVCore getCore() {
       return core;
-   }
-
-   @Generated
-   public static BuiltInExceptions getBuiltInExceptions() {
-      return builtInExceptions;
-   }
-
-   @Generated
-   public SecondaryConfirmationHandler getSecondaryConfirmationHandler() {
-      return this.secondaryConfirmationHandler;
    }
 }

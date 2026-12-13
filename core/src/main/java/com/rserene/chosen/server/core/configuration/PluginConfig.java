@@ -11,14 +11,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.jar.JarEntry;
-import java.util.jar.JarFile;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.Generated;
 import com.rserene.chosen.server.api.internal.logger.LoggerProvider;
@@ -28,33 +26,40 @@ import com.rserene.chosen.server.api.service.ServiceType;
 import com.rserene.chosen.server.core.configuration.service.BaseServiceConfig;
 import com.rserene.chosen.server.core.configuration.service.yggdrasil.LittleSkinYggdrasilServiceConfig;
 import com.rserene.chosen.server.core.configuration.service.yggdrasil.OfficialYggdrasilServiceConfig;
-import com.rserene.chosen.server.core.main.RSLVCore;
 import org.spongepowered.configurate.CommentedConfigurationNode;
 import org.spongepowered.configurate.serialize.SerializationException;
-import org.spongepowered.configurate.yaml.YamlConfigurationLoader;
-import org.spongepowered.configurate.yaml.YamlConfigurationLoader.Builder;
 
+/**
+ * 插件配置。
+ *
+ * <p>加载规则：默认文件只在缺失时从 jar 中释放，<b>绝不覆盖</b>用户已存在的文件
+ * （旧实现用 cover=true 覆盖 services/*.yml，导致每次重启都被默认值冲掉）。
+ * 保存规则：只在内存值与磁盘值确实不同时才写回，且写回方式是"先写临时文件再原子替换"。
+ */
 public class PluginConfig {
    private final File dataFolder;
    private static final Map<ServiceType, String> onlyOneServiceInfoMap = Map.of(ServiceType.OFFICIAL, "official");
+   private boolean debug;
    private boolean forceUseLogin;
    private boolean nameCorrect;
    private boolean autoNameChange;
    private SqlConfig sqlConfig;
-   private MapperConfig mapperConfig;
    private String nameAllowedRegular;
-   private final RSLVCore core;
    private boolean welcomeMsg;
+   private boolean stripThirdPartyProfileKey;
+   /** 配置是否已成功加载；未加载完成时不允许回写，避免把默认值写到用户文件上。 */
+   private boolean loaded;
+   /** 每个认证服务配置对应的磁盘文件，保存时按原文件写回。 */
+   private final Map<Integer, File> serviceFileMap = new LinkedHashMap<>();
    private Map<Integer, BaseServiceConfig> serviceIdMap = new HashMap<>();
-   private long confirmCommandValidTimeMills;
-   private long linkAcceptValidTimeMills;
 
-   public PluginConfig(File dataFolder, RSLVCore core) {
+   public PluginConfig(File dataFolder) {
       this.dataFolder = dataFolder;
-      this.core = core;
    }
 
    public void reload() throws IOException, URISyntaxException {
+      this.loaded = false;
+      this.serviceFileMap.clear();
       File servicesFolder = new File(this.dataFolder, "services");
       if (!this.dataFolder.exists()) {
          Files.createDirectory(this.dataFolder.toPath());
@@ -64,188 +69,209 @@ public class PluginConfig {
          Files.createDirectory(servicesFolder.toPath());
       }
 
-      IOUtil.removeAllFiles(new File(this.dataFolder, "examples"));
-      this.saveResource("config.yml", false);
-      this.saveResource("mapper.yml", false);
-      this.saveResource("services/official.yml", true);
-      this.saveResource("services/littleskin.yml", true);
-      if (this.mapperConfig != null) {
-         this.mapperConfig.save();
-      }
+      // 只在文件缺失时释放默认配置，绝不覆盖用户改过的文件。
+      this.saveResource("config.yml");
+      this.saveResource("services/official.yml");
+      this.saveResource("services/littleskin.yml");
 
-      this.mapperConfig = new MapperConfig(this.dataFolder);
-      this.mapperConfig.reload();
-      CommentedConfigurationNode configConfigurationNode = (CommentedConfigurationNode)((Builder)YamlConfigurationLoader.builder()
-            .file(new File(this.dataFolder, "config.yml")))
-         .build()
-         .load();
-      if (((CommentedConfigurationNode)configConfigurationNode.node(new Object[]{"debug"})).getBoolean(false)) {
+      CommentedConfigurationNode root = ConfigIO.load(new File(this.dataFolder, "config.yml"));
+      this.debug = root.node("debug").getBoolean(false);
+      if (this.debug) {
          DebugLoggerBridge.startDebugMode();
       } else {
          DebugLoggerBridge.cancelDebugMode();
       }
 
-      this.forceUseLogin = ((CommentedConfigurationNode)configConfigurationNode.node(new Object[]{"forceUseLogin"})).getBoolean(true);
-      this.sqlConfig = SqlConfig.read((CommentedConfigurationNode)configConfigurationNode.node(new Object[]{"sql"}));
-      this.nameAllowedRegular = ((CommentedConfigurationNode)configConfigurationNode.node(new Object[]{"nameAllowedRegular"}))
-         .getString("^[0-9a-zA-Z_]{3,16}$");
-      this.welcomeMsg = ((CommentedConfigurationNode)configConfigurationNode.node(new Object[]{"welcomeMsg"})).getBoolean(true);
-      this.nameCorrect = ((CommentedConfigurationNode)configConfigurationNode.node(new Object[]{"nameCorrect"})).getBoolean(true);
-      this.autoNameChange = ((CommentedConfigurationNode)configConfigurationNode.node(new Object[]{"autoNameChange"})).getBoolean(true);
-      this.confirmCommandValidTimeMills = ((CommentedConfigurationNode)configConfigurationNode.node(new Object[]{"confirmCommandValidTimeMills"}))
-         .getLong(15000L);
-      this.linkAcceptValidTimeMills = ((CommentedConfigurationNode)configConfigurationNode.node(new Object[]{"linkAcceptValidTimeMills"})).getLong(30000L);
+      this.welcomeMsg = root.node("welcomeMsg").getBoolean(true);
+      this.forceUseLogin = root.node("forceUseLogin").getBoolean(true);
+      this.nameAllowedRegular = root.node("nameAllowedRegular").getString("^[0-9a-zA-Z_]{3,16}$");
+      this.nameCorrect = root.node("nameCorrect").getBoolean(true);
+      this.autoNameChange = root.node("autoNameChange").getBoolean(true);
+      this.stripThirdPartyProfileKey = root.node("stripThirdPartyProfileKey").getBoolean(true);
+      this.sqlConfig = SqlConfig.read(root.node("sql"));
+
       Map<Integer, BaseServiceConfig> idMap = new HashMap<>();
+      List<BaseServiceConfig> read = new ArrayList<>();
 
       try (Stream<Path> list = Files.list(servicesFolder.toPath())) {
-         List<BaseServiceConfig> tmp = new ArrayList<>();
-         Set<String> builtInServiceFiles = Set.of("official.yml", "littleskin.yml");
          list.forEach(path -> {
-            if (builtInServiceFiles.contains(path.toFile().getName().toLowerCase(Locale.ROOT))) {
-               try {
-                  tmp.add(this.readServiceConfig((CommentedConfigurationNode)((Builder)YamlConfigurationLoader.builder().path(path)).build().load()));
-               } catch (Exception e) {
-                  LoggerProvider.getLogger().error(new ConfException("Unable to read authentication service config under file " + path, e));
-               }
+            File file = path.toFile();
+            if (!file.isFile() || !file.getName().toLowerCase(Locale.ROOT).endsWith(".yml")) {
+               return;
+            }
+
+            try {
+               BaseServiceConfig serviceConfig = this.readServiceConfig(ConfigIO.load(file));
+               read.add(serviceConfig);
+               this.serviceFileMap.put(serviceConfig.getId(), file);
+            } catch (Exception e) {
+               LoggerProvider.getLogger().error(new ConfException("Unable to read authentication service config under file " + path, e));
             }
          });
-         Set<ServiceType> notRepeat = new HashSet<>();
+      }
 
-         for (BaseServiceConfig config : tmp) {
-            if (onlyOneServiceInfoMap.containsKey(config.getServiceType()) && !notRepeat.add(config.getServiceType())) {
-               throw new ConfException(
-                  String.format(
-                     "Duplicates are not allowed for authentication services of type %s, but more than one was found.",
-                     onlyOneServiceInfoMap.get(config.getServiceType())
-                  )
-               );
-            }
-         }
-
-         for (BaseServiceConfig config : tmp) {
-            if (idMap.containsKey(config.getId())) {
-               throw new ConfException(String.format("The same authentication service id value %d exists.", config.getId()));
-            }
-
-            idMap.put(config.getId(), config);
+      Set<ServiceType> notRepeat = new HashSet<>();
+      for (BaseServiceConfig config : read) {
+         if (onlyOneServiceInfoMap.containsKey(config.getServiceType()) && !notRepeat.add(config.getServiceType())) {
+            throw new ConfException(
+               String.format(
+                  "Duplicates are not allowed for authentication services of type %s, but more than one was found.",
+                  onlyOneServiceInfoMap.get(config.getServiceType())
+               )
+            );
          }
       }
 
-      idMap.forEach((i, y) -> {
-         if (y.getName().equalsIgnoreCase("unnamed")) {
-            LoggerProvider.getLogger().warn(String.format("The name of authentication service whose id is %d has not been set.", i));
+      for (BaseServiceConfig config : read) {
+         if (idMap.containsKey(config.getId())) {
+            throw new ConfException(String.format("The same authentication service id value %d exists.", config.getId()));
          }
 
-         LoggerProvider.getLogger().info(String.format("Add a authentication service with id %d and name %s.", i, y.getName()));
+         idMap.put(config.getId(), config);
+      }
+
+      idMap.forEach((id, config) -> {
+         if (config.getName().equalsIgnoreCase("unnamed")) {
+            LoggerProvider.getLogger().warn(String.format("The name of authentication service whose id is %d has not been set.", id));
+         }
+
+         LoggerProvider.getLogger().info(String.format("Add a authentication service with id %d and name %s.", id, config.getName()));
       });
-      if (idMap.size() == 0) {
+
+      if (idMap.isEmpty()) {
          LoggerProvider.getLogger().warn("The server has not added any authentication service, which will prevent all players from logging in.");
       } else {
          LoggerProvider.getLogger().info(String.format("Added %d authentication services.", idMap.size()));
       }
 
       this.serviceIdMap = Collections.unmodifiableMap(idMap);
+      this.loaded = true;
    }
 
-   private BaseServiceConfig readServiceConfig(CommentedConfigurationNode load) throws SerializationException, ConfException {
-      CommentedConfigurationNode nodeId = (CommentedConfigurationNode)load.node(new Object[]{"id"});
+   private BaseServiceConfig readServiceConfig(CommentedConfigurationNode node) throws SerializationException, ConfException {
+      CommentedConfigurationNode nodeId = node.node("id");
       if (nodeId.empty()) {
          throw new ConfException("service id is null.");
       }
 
       int id = nodeId.getInt();
-      String name = ((CommentedConfigurationNode)load.node(new Object[]{"name"})).getString("Unnamed");
-      ServiceType serviceType = (ServiceType)((CommentedConfigurationNode)load.node(new Object[]{"serviceType"})).get(ServiceType.class);
+      String name = node.node("name").getString("Unnamed");
+      ServiceType serviceType = node.node("serviceType").get(ServiceType.class);
       if (serviceType == null) {
          throw new ConfException("service type is null.");
       }
 
-      BaseServiceConfig.InitUUID initUUID = (BaseServiceConfig.InitUUID)((CommentedConfigurationNode)load.node(new Object[]{"initUUID"}))
-         .get(BaseServiceConfig.InitUUID.class, BaseServiceConfig.InitUUID.DEFAULT);
-      boolean whitelist = ((CommentedConfigurationNode)load.node(new Object[]{"whitelist"})).getBoolean(false);
-      SkinRestorerConfig skinRestorer = SkinRestorerConfig.read((CommentedConfigurationNode)load.node(new Object[]{"skinRestorer"}));
-      String initNameFormat = ((CommentedConfigurationNode)load.node(new Object[]{"initNameFormat"})).getString("{name}");
-      if (serviceType.isYggdrasilService()) {
-         CommentedConfigurationNode yggdrasilAuthNode = (CommentedConfigurationNode)load.node(new Object[]{"yggdrasilAuth"});
-         boolean trackIp = ((CommentedConfigurationNode)yggdrasilAuthNode.node(new Object[]{"trackIp"})).getBoolean(false);
-         int timeout = ((CommentedConfigurationNode)yggdrasilAuthNode.node(new Object[]{"timeout"})).getInt(10000);
-         int retry = ((CommentedConfigurationNode)yggdrasilAuthNode.node(new Object[]{"retry"})).getInt(0);
-         long retryDelay = ((CommentedConfigurationNode)yggdrasilAuthNode.node(new Object[]{"retryDelay"})).getLong(0L);
-         ProxyConfig authProxy = ProxyConfig.read((CommentedConfigurationNode)yggdrasilAuthNode.node(new Object[]{"authProxy"}));
-         if (serviceType == ServiceType.OFFICIAL) {
-            String customSessionServer = ((CommentedConfigurationNode)((CommentedConfigurationNode)yggdrasilAuthNode.node(new Object[]{"official"}))
-                  .node(new Object[]{"sessionServer"}))
-               .getString("https://sessionserver.mojang.com");
-            return new OfficialYggdrasilServiceConfig(
-               id, name, initUUID, initNameFormat, whitelist, skinRestorer, trackIp, timeout, retry, retryDelay, authProxy, customSessionServer
-            );
-         }
+      if (!node.node("initUUID").virtual()) {
+         LoggerProvider.getLogger()
+            .warn("The initUUID option of authentication service " + id + " is no longer supported, the UUID returned by the login server is always used.");
+      }
 
-         if (serviceType == ServiceType.LITTLESKIN) {
-            return new LittleSkinYggdrasilServiceConfig(
-               id,
-               name,
-               initUUID,
-               initNameFormat,
-               whitelist,
-               skinRestorer,
-               trackIp,
-               timeout,
-               retry,
-               retryDelay,
-               authProxy,
-               ((CommentedConfigurationNode)((CommentedConfigurationNode)yggdrasilAuthNode.node(new Object[]{"littleSkin"})).node(new Object[]{"apiRoot"}))
-                  .getString()
-            );
-         }
+      String initNameFormat = node.node("initNameFormat").getString("{name}");
+      CommentedConfigurationNode yggdrasilAuthNode = node.node("yggdrasilAuth");
+      boolean trackIp = yggdrasilAuthNode.node("trackIp").getBoolean(false);
+      int timeout = yggdrasilAuthNode.node("timeout").getInt(10000);
+
+      if (serviceType == ServiceType.OFFICIAL) {
+         return new OfficialYggdrasilServiceConfig(
+            id,
+            name,
+            initNameFormat,
+            trackIp,
+            timeout,
+            yggdrasilAuthNode.node("official").node("sessionServer").getString("https://sessionserver.mojang.com")
+         );
+      }
+
+      if (serviceType == ServiceType.LITTLESKIN) {
+         return new LittleSkinYggdrasilServiceConfig(
+            id,
+            name,
+            initNameFormat,
+            trackIp,
+            timeout,
+            yggdrasilAuthNode.node("littleSkin").node("apiRoot").getString("https://littleskin.cn/api/yggdrasil")
+         );
       }
 
       throw new ConfException("Unknown service type " + serviceType.name());
    }
 
-   public void saveResource(String path, boolean cover) throws IOException {
-      this.saveResource(cover, this.dataFolder, path, path);
+   /** 把当前内存中的配置回写到磁盘（关闭插件、配置变更时调用）。 */
+   public void save() throws IOException {
+      if (!this.loaded) {
+         LoggerProvider.getLogger().debug("The configuration has not been loaded, skip saving it back to disk.");
+         return;
+      }
+
+      this.saveMainConfig();
+      this.saveServiceConfigs();
    }
 
-   public void saveResourceDir(String path, boolean cover) throws IOException, URISyntaxException {
+   private void saveMainConfig() {
+      File configFile = new File(this.dataFolder, "config.yml");
+
+      try {
+         CommentedConfigurationNode node = ConfigIO.load(configFile);
+         boolean changed = ConfigIO.setValue(node.node("debug"), this.debug);
+         changed |= ConfigIO.setValue(node.node("welcomeMsg"), this.welcomeMsg);
+         changed |= ConfigIO.setValue(node.node("forceUseLogin"), this.forceUseLogin);
+         changed |= ConfigIO.setValue(node.node("nameAllowedRegular"), this.nameAllowedRegular);
+         changed |= ConfigIO.setValue(node.node("nameCorrect"), this.nameCorrect);
+         changed |= ConfigIO.setValue(node.node("autoNameChange"), this.autoNameChange);
+         changed |= ConfigIO.setValue(node.node("stripThirdPartyProfileKey"), this.stripThirdPartyProfileKey);
+         changed |= SqlConfig.write(node.node("sql"), this.sqlConfig);
+         if (changed && ConfigIO.saveIfChanged(configFile, node)) {
+            LoggerProvider.getLogger().info("The configuration file config.yml has been saved.");
+         }
+      } catch (Exception e) {
+         LoggerProvider.getLogger().error(new ConfException("Unable to save the configuration file " + configFile, e));
+      }
+   }
+
+   private void saveServiceConfigs() {
+      for (Map.Entry<Integer, File> entry : this.serviceFileMap.entrySet()) {
+         BaseServiceConfig config = this.serviceIdMap.get(entry.getKey());
+         File file = entry.getValue();
+         if (config == null || !file.exists()) {
+            continue;
+         }
+
+         try {
+            CommentedConfigurationNode node = ConfigIO.load(file);
+            if (config.write(node) && ConfigIO.saveIfChanged(file, node)) {
+               LoggerProvider.getLogger().info("The authentication service config file " + file.getName() + " has been saved.");
+            }
+         } catch (Exception e) {
+            LoggerProvider.getLogger().error(new ConfException("Unable to save the authentication service config file " + file, e));
+         }
+      }
+   }
+
+   /** 释放 jar 内的默认配置文件；文件已存在时不做任何事。 */
+   private void saveResource(String path) throws IOException {
       File file = new File(this.dataFolder, path);
-      if (!file.exists()) {
-         Files.createDirectory(file.toPath());
+      if (file.exists()) {
+         return;
       }
 
-      try (JarFile jarFile = new JarFile(new File(this.getClass().getProtectionDomain().getCodeSource().getLocation().toURI()))) {
-         for (JarEntry je : jarFile.stream()
-            .filter(jarEntry -> jarEntry.getRealName().startsWith(path))
-            .filter(jarEntry -> !jarEntry.getRealName().equals(path + "/"))
-            .collect(Collectors.toList())) {
-            String realName = je.getRealName();
-            String fileName = realName.substring(path.length());
-            this.saveResource(cover, file, realName, fileName);
-         }
+      File parent = file.getParentFile();
+      if (parent != null && !parent.exists()) {
+         Files.createDirectories(parent.toPath());
       }
+
+      try (
+         InputStream is = Objects.requireNonNull(this.getClass().getResourceAsStream("/" + path));
+         FileOutputStream fs = new FileOutputStream(file)
+      ) {
+         IOUtil.copy(is, fs);
+      }
+
+      LoggerProvider.getLogger().info("Extract: " + path);
    }
 
-   private void saveResource(boolean cover, File file, String realName, String fileName) throws IOException {
-      File subFile = new File(file, fileName);
-      boolean exists = subFile.exists();
-      if (!exists || cover) {
-         if (!exists) {
-            Files.createFile(subFile.toPath());
-         }
-
-         try (
-            InputStream is = Objects.requireNonNull(this.getClass().getResourceAsStream("/" + realName));
-            FileOutputStream fs = new FileOutputStream(subFile);
-         ) {
-            IOUtil.copy(is, fs);
-         }
-
-         if (!exists) {
-            LoggerProvider.getLogger().info("Extract: " + realName);
-         } else {
-            LoggerProvider.getLogger().info("Cover: " + realName);
-         }
-      }
+   @Generated
+   public boolean isDebug() {
+      return this.debug;
    }
 
    @Generated
@@ -269,13 +295,13 @@ public class PluginConfig {
    }
 
    @Generated
-   public MapperConfig getMapperConfig() {
-      return this.mapperConfig;
+   public String getNameAllowedRegular() {
+      return this.nameAllowedRegular;
    }
 
    @Generated
-   public String getNameAllowedRegular() {
-      return this.nameAllowedRegular;
+   public boolean isStripThirdPartyProfileKey() {
+      return this.stripThirdPartyProfileKey;
    }
 
    @Generated
@@ -288,13 +314,4 @@ public class PluginConfig {
       return this.serviceIdMap;
    }
 
-   @Generated
-   public long getConfirmCommandValidTimeMills() {
-      return this.confirmCommandValidTimeMills;
-   }
-
-   @Generated
-   public long getLinkAcceptValidTimeMills() {
-      return this.linkAcceptValidTimeMills;
-   }
 }

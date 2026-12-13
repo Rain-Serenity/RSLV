@@ -27,6 +27,27 @@ public class SqlConfig {
       return new SqlConfig(backend, ip, port, username, password, database, tablePrefix, connectUrl);
    }
 
+   /**
+    * 把当前值写回配置节点。只覆盖已知字段，节点里其它内容（注释、未知键）保持原样。
+    */
+   public static boolean write(CommentedConfigurationNode node, SqlConfig config) throws SerializationException {
+      if (config == null) {
+         return false;
+      }
+
+      boolean changed = ConfigIO.setValue((CommentedConfigurationNode)node.node(new Object[]{"backend"}), config.getBackend());
+      changed |= ConfigIO.setValue((CommentedConfigurationNode)node.node(new Object[]{"ip"}), config.getIp());
+      changed |= ConfigIO.setValue((CommentedConfigurationNode)node.node(new Object[]{"port"}), config.getPort());
+      changed |= ConfigIO.setValue((CommentedConfigurationNode)node.node(new Object[]{"username"}), config.getUsername());
+      changed |= ConfigIO.setValue((CommentedConfigurationNode)node.node(new Object[]{"password"}), config.getPassword());
+      changed |= ConfigIO.setValue((CommentedConfigurationNode)node.node(new Object[]{"database"}), config.getDatabase());
+      changed |= ConfigIO.setValue((CommentedConfigurationNode)node.node(new Object[]{"tablePrefix"}), config.getTablePrefix());
+      changed |= ConfigIO.setValue(
+         (CommentedConfigurationNode)node.node(new Object[]{"connectUrl"}), config.getConnectUrl() == null ? "" : config.getConnectUrl()
+      );
+      return changed;
+   }
+
    @Generated
    private SqlConfig(
       SqlConfig.SqlBackend backend, String ip, int port, String username, String password, String database, String tablePrefix, String connectUrl

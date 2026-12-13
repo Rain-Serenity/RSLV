@@ -28,13 +28,11 @@ import com.rserene.chosen.server.api.internal.logger.LoggerProvider;
 import com.rserene.chosen.server.api.internal.main.RSLVCoreAPI;
 import com.rserene.chosen.server.api.internal.plugin.IPlugin;
 import com.rserene.chosen.server.api.internal.util.IOUtil;
-import com.rserene.chosen.server.flows.workflows.ParallelFlows;
-import com.rserene.chosen.server.flows.workflows.Signal;
 import com.rserene.chosen.server.loader.classloader.IExtURLClassLoader;
 import com.rserene.chosen.server.loader.classloader.PriorAllURLClassLoader;
 import com.rserene.chosen.server.loader.exception.InitialFailedException;
 import com.rserene.chosen.server.loader.library.Library;
-import com.rserene.chosen.server.loader.task.LibraryDownloadFlows;
+import com.rserene.chosen.server.loader.task.LibraryDownloader;
 
 public class PluginLoader {
    public static final String nestJarName = "RSLV-Core.JarFile";
@@ -82,16 +80,13 @@ public class PluginLoader {
          needDownload.add(library);
       }
 
-      if (needDownload.size() != 0) {
+      if (!needDownload.isEmpty()) {
          LoggerProvider.getLogger().info(String.format("Downloading %d missing files...", needDownload.size()));
-         ParallelFlows<Void> downloadFlows = new ParallelFlows<>(
-            needDownload.stream()
-               .map(libraryx -> new LibraryDownloadFlows(libraryx, this.librariesFolder, this.plugin.getTempFolder()))
-               .collect(Collectors.toList())
-         );
-         Signal run = downloadFlows.run(null);
-         if (run == Signal.TERMINATED) {
-            throw new InitialFailedException("Failed to download the missing file.");
+
+         for (Library library : needDownload) {
+            if (!new LibraryDownloader(library, this.librariesFolder, this.plugin.getTempFolder()).run()) {
+               throw new InitialFailedException("Failed to download the missing file.");
+            }
          }
       }
 
@@ -154,11 +149,14 @@ public class PluginLoader {
    }
 
    public synchronized void close() throws Exception {
+      // 必须先停止异步任务：任务执行期间仍可能通过此类加载器加载类、读取临时 jar，
+      // 若先关闭类加载器或删除临时文件，运行中的任务会以各种奇怪的方式失败。
+      this.plugin.getRunServer().getScheduler().shutdown();
+
       if (this.pluginClassLoader != null) {
          this.pluginClassLoader.self().close();
       }
 
-      this.plugin.getRunServer().getScheduler().shutdown();
       this.coreObject = null;
       this.pluginClassLoader = null;
       IOUtil.removeAllFiles(this.plugin.getTempFolder());

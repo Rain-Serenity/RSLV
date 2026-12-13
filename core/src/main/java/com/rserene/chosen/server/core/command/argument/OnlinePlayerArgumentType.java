@@ -35,8 +35,8 @@ public class OnlinePlayerArgumentType implements ArgumentType<Set<IPlayer>> {
       }
    }
 
-   public Set<IPlayer> parse(StringReader reader) {
-      try {
+   public Set<IPlayer> parse(StringReader reader) throws CommandSyntaxException {
+      {
          int i = reader.getCursor();
          String string = StringArgumentType.readString(reader);
          UUID uuidOrNull = ValueUtil.getUuidOrNull(string);
@@ -63,8 +63,6 @@ public class OnlinePlayerArgumentType implements ArgumentType<Set<IPlayer>> {
                return players;
             }
          }
-      } catch (Throwable $ex) {
-         throw com.rserene.chosen.server.api.internal.util.ValueUtil.sneakyThrow($ex);
       }
    }
 

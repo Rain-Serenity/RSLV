@@ -13,8 +13,7 @@ public interface AuthResult {
 
    enum Result {
       ALLOW,
-      DISALLOW_BY_YGGDRASIL_AUTHENTICATOR,
-      DISALLOW_BY_VALIDATE_AUTHENTICATOR,
+      DISALLOW,
       ERROR;
    }
 }

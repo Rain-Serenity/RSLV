@@ -4,3 +4,6 @@ build/
 out/
 *.iml
 .idea/
+verify/
+logs/
+.workbuddy/

@@ -4,72 +4,61 @@ import lombok.Generated;
 import com.rserene.chosen.server.api.internal.auth.AuthResult;
 import com.rserene.chosen.server.api.internal.auth.AuthResult.Result;
 import com.rserene.chosen.server.api.profile.GameProfile;
-import com.rserene.chosen.server.core.auth.service.BaseServiceAuthenticationResult;
-import com.rserene.chosen.server.core.auth.service.yggdrasil.UnmodifiableGameProfile;
-import com.rserene.chosen.server.core.auth.service.yggdrasil.YggdrasilAuthenticationResult;
-import com.rserene.chosen.server.core.auth.validate.ValidateAuthenticationResult;
+import com.rserene.chosen.server.core.configuration.service.BaseServiceConfig;
 
+/** 一次登录鉴权的结论：允许（带游戏内档案）或拒绝（带踢出消息）。 */
 public class LoginAuthResult implements AuthResult {
-   private final UnmodifiableGameProfile response;
+   private final GameProfile response;
+   private final GameProfile onlineProfile;
+   private final BaseServiceConfig serviceConfig;
    private final String kickMessage;
    private final Result result;
-   private final BaseServiceAuthenticationResult baseServiceAuthenticationResult;
-   private final ValidateAuthenticationResult validateAuthenticationResult;
 
-   protected LoginAuthResult(
-      UnmodifiableGameProfile response,
-      String kickMessage,
-      Result result,
-      BaseServiceAuthenticationResult baseServiceAuthenticationResult,
-      ValidateAuthenticationResult validateAuthenticationResult
-   ) {
+   private LoginAuthResult(GameProfile response, GameProfile onlineProfile, BaseServiceConfig serviceConfig, String kickMessage, Result result) {
       this.response = response;
+      this.onlineProfile = onlineProfile;
+      this.serviceConfig = serviceConfig;
       this.kickMessage = kickMessage;
       this.result = result;
-      this.baseServiceAuthenticationResult = baseServiceAuthenticationResult;
-      this.validateAuthenticationResult = validateAuthenticationResult;
    }
 
-   public static LoginAuthResult ofDisallowedByYggdrasilAuthenticator(YggdrasilAuthenticationResult yggdrasilAuthenticationResult, String kickMessage) {
-      return new LoginAuthResult(null, kickMessage, Result.DISALLOW_BY_YGGDRASIL_AUTHENTICATOR, yggdrasilAuthenticationResult, null);
+   public static LoginAuthResult ofAllowed(GameProfile inGameProfile, GameProfile onlineProfile, BaseServiceConfig serviceConfig) {
+      return new LoginAuthResult(inGameProfile, onlineProfile, serviceConfig, null, Result.ALLOW);
    }
 
-   public static LoginAuthResult ofDisallowedByValidateAuthenticator(
-      BaseServiceAuthenticationResult baseServiceAuthenticationResult, ValidateAuthenticationResult validateAuthenticationResult, String kickMessage
-   ) {
-      return new LoginAuthResult(null, kickMessage, Result.DISALLOW_BY_VALIDATE_AUTHENTICATOR, baseServiceAuthenticationResult, validateAuthenticationResult);
+   public static LoginAuthResult ofDisallowed(String kickMessage) {
+      return new LoginAuthResult(null, null, null, kickMessage, Result.DISALLOW);
    }
 
-   public static LoginAuthResult ofAllowed(
-      BaseServiceAuthenticationResult baseServiceAuthenticationResult, ValidateAuthenticationResult validateAuthenticationResult, GameProfile gameProfile
-   ) {
-      return new LoginAuthResult(
-         UnmodifiableGameProfile.unmodifiable(gameProfile), null, Result.ALLOW, baseServiceAuthenticationResult, validateAuthenticationResult
-      );
+   public static LoginAuthResult ofError(String kickMessage) {
+      return new LoginAuthResult(null, null, null, kickMessage, Result.ERROR);
    }
 
    @Generated
-   public UnmodifiableGameProfile getResponse() {
+   public GameProfile getOnlineProfile() {
+      return this.onlineProfile;
+   }
+
+   @Generated
+   public BaseServiceConfig getServiceConfig() {
+      return this.serviceConfig;
+   }
+
+   @Generated
+   @Override
+   public GameProfile getResponse() {
       return this.response;
    }
 
    @Generated
+   @Override
    public String getKickMessage() {
       return this.kickMessage;
    }
 
    @Generated
+   @Override
    public Result getResult() {
       return this.result;
-   }
-
-   @Generated
-   public BaseServiceAuthenticationResult getBaseServiceAuthenticationResult() {
-      return this.baseServiceAuthenticationResult;
-   }
-
-   @Generated
-   public ValidateAuthenticationResult getValidateAuthenticationResult() {
-      return this.validateAuthenticationResult;
    }
 }

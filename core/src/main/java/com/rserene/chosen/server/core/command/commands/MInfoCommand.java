@@ -1,7 +1,6 @@
 package com.rserene.chosen.server.core.command.commands;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.HashSet;
@@ -13,7 +12,9 @@ import com.rserene.chosen.server.api.profile.GameProfile;
 import com.rserene.chosen.server.core.command.CommandHandler;
 import com.rserene.chosen.server.core.command.argument.OnlinePlayerArgumentType;
 import com.rserene.chosen.server.core.configuration.service.BaseServiceConfig;
+import com.rserene.chosen.server.core.main.RSLVCore;
 
+/** /rslv info [玩家]：查看某个在线玩家的登录身份。 */
 public class MInfoCommand {
    private final CommandHandler handler;
 
@@ -21,72 +22,59 @@ public class MInfoCommand {
       this.handler = handler;
    }
 
-   public LiteralArgumentBuilder<ISender> register(LiteralArgumentBuilder<ISender> literalArgumentBuilder) {
-      // 反编译器生成的 raw 泛型链会让 requires 的入参退化为 Object，这里恢复 Brigadier 的强类型构建链。
-      RequiredArgumentBuilder<ISender, Set<IPlayer>> playerArgument = this.handler
-         .argument("player", OnlinePlayerArgumentType.players())
-         .requires(iSender -> iSender.hasPermission("command.RSLV.current.other"))
-         .executes(this::executeInfo);
-      return literalArgumentBuilder
-         .then(playerArgument)
-         .requires(iSender -> iSender.hasPermission("command.RSLV.current.oneself"))
-         .executes(this::executeInfoOneself);
+   public LiteralArgumentBuilder<ISender> register(LiteralArgumentBuilder<ISender> builder) {
+      return builder
+         .requires(sender -> sender.hasPermission("command.RSLV.current.oneself"))
+         .executes(this::executeSelf)
+         .then(
+            this.handler
+               .argument("player", OnlinePlayerArgumentType.players())
+               .requires(sender -> sender.hasPermission("command.RSLV.current.other"))
+               .executes(this::executeOther)
+         );
    }
 
-   private int executeInfo(CommandContext<ISender> context) {
-      Set<IPlayer> players = OnlinePlayerArgumentType.getPlayers(context, "player");
-      this.processInfoCommand(context, players);
-      return 0;
-   }
-
-   private int executeInfoOneself(CommandContext<ISender> context) throws CommandSyntaxException {
+   private int executeSelf(CommandContext<ISender> context) throws CommandSyntaxException {
       this.handler.requirePlayer(context);
-      IPlayer player = ((ISender)context.getSource()).getAsPlayer();
-      HashSet<IPlayer> players = new HashSet<>();
-      players.add(player);
-      this.processInfoCommand(context, players);
+      Set<IPlayer> players = new HashSet<>();
+      players.add(context.getSource().getAsPlayer());
+      this.send(context.getSource(), players);
       return 0;
    }
 
-   private void processInfoCommand(CommandContext<ISender> context, Set<IPlayer> players) {
+   private int executeOther(CommandContext<ISender> context) {
+      this.send(context.getSource(), OnlinePlayerArgumentType.getPlayers(context, "player"));
+      return 0;
+   }
+
+   private void send(ISender sender, Set<IPlayer> players) {
+      RSLVCore core = CommandHandler.getCore();
       if (players.size() > 1) {
-         ((ISender)context.getSource())
-            .sendMessagePL(CommandHandler.getCore().getLanguageHandler().getMessage("command_message_info_multi", new Pair("size", players.size())));
+         sender.sendMessagePL(core.getLanguageHandler().getMessage("command_message_info_multi", new Pair("size", players.size())));
       }
 
       for (IPlayer player : players) {
-         Pair<GameProfile, Integer> profile = CommandHandler.getCore().getPlayerHandler().getPlayerOnlineProfile(player.getUniqueId());
+         Pair<GameProfile, Integer> profile = core.getPlayerHandler().getPlayerOnlineProfile(player.getUniqueId());
          if (profile == null) {
-            ((ISender)context.getSource())
-               .sendMessagePL(
-                  CommandHandler.getCore()
-                     .getLanguageHandler()
-                     .getMessage("command_message_info_unknown", new Pair("name", player.getName()), new Pair("uuid", player.getUniqueId()))
-               );
-         } else {
-            BaseServiceConfig bsc = CommandHandler.getCore().getPluginConfig().getServiceIdMap().get(profile.getValue2());
-            String serviceName;
-            if (bsc == null) {
-               serviceName = CommandHandler.getCore().getLanguageHandler().getMessage("command_message_info_unidentified_name");
-            } else {
-               serviceName = bsc.getName();
-            }
-
-            ((ISender)context.getSource())
-               .sendMessagePL(
-                  CommandHandler.getCore()
-                     .getLanguageHandler()
-                     .getMessage(
-                        "command_message_info",
-                        new Pair("name", player.getName()),
-                        new Pair("uuid", player.getUniqueId()),
-                        new Pair("service_name", serviceName),
-                        new Pair("service_id", (Integer)profile.getValue2()),
-                        new Pair("online_name", ((GameProfile)profile.getValue1()).getName()),
-                        new Pair("online_uuid", ((GameProfile)profile.getValue1()).getId())
-                     )
-               );
+            sender.sendMessagePL(
+               core.getLanguageHandler().getMessage("command_message_info_unknown", new Pair("name", player.getName()), new Pair("uuid", player.getUniqueId()))
+            );
+            continue;
          }
+
+         BaseServiceConfig serviceConfig = core.getPluginConfig().getServiceIdMap().get(profile.getValue2());
+         sender.sendMessagePL(
+            core.getLanguageHandler()
+               .getMessage(
+                  "command_message_info",
+                  new Pair("name", player.getName()),
+                  new Pair("uuid", player.getUniqueId()),
+                  new Pair("service_name", serviceConfig == null ? "?" : serviceConfig.getName()),
+                  new Pair("service_id", profile.getValue2()),
+                  new Pair("online_name", profile.getValue1().getName()),
+                  new Pair("online_uuid", profile.getValue1().getId())
+               )
+         );
       }
    }
 }

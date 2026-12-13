@@ -3,6 +3,6 @@
   "name": "RSLV",
   "version": "1.0-SNAPSHOT",
   "authors": ["Chosen_1st"],
-  "description": "正版与 LittleSkin 登录插件，支持 Minecraft/Paper 26.1.2。",
+  "description": "正版与 LittleSkin 登录插件，支持 Minecraft 26.4 及更早版本。",
   "main": "com.rserene.chosen.server.velocity.main.RSLV"
 }

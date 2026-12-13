@@ -8,15 +8,16 @@ import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
 public interface HandlerAPI {
-   HandleResult pushPlayerQuitGame(UUID var1, String var2);
+   /**
+    * 玩家进入服务器（LoginEvent）。
+    *
+    * @return null 表示放行；非 null 表示需要踢出，返回值即踢出消息。
+    */
+   String pushPlayerJoinGame(UUID var1, String var2);
 
-   HandleResult pushPlayerJoinGame(UUID var1, String var2);
+   void pushPlayerQuitGame(UUID var1);
 
    void callPlayerJoinGame(IPlayer var1);
 
    Pair<GameProfile, Integer> getPlayerOnlineProfile(UUID var1);
-
-   UUID getInGameUUID(UUID var1, int var2);
-
-   String getServiceName(int var1);
 }

@@ -5,58 +5,47 @@ import com.google.gson.GsonBuilder;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.sql.SQLException;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.Generated;
-import com.rserene.chosen.server.api.RSLVAPI;
-import com.rserene.chosen.server.api.RSLVAPIProvider;
-import com.rserene.chosen.server.api.MapperConfigAPI;
-import com.rserene.chosen.server.api.data.RSLVPlayerData;
 import com.rserene.chosen.server.api.internal.logger.LoggerProvider;
 import com.rserene.chosen.server.api.internal.main.RSLVCoreAPI;
+import com.rserene.chosen.server.api.internal.plugin.BaseScheduler;
 import com.rserene.chosen.server.api.internal.plugin.IPlugin;
 import com.rserene.chosen.server.api.profile.GameProfile;
 import com.rserene.chosen.server.api.profile.Property;
 import com.rserene.chosen.server.core.auth.AuthHandler;
-import com.rserene.chosen.server.core.auth.service.yggdrasil.serialize.GameProfileSerializer;
-import com.rserene.chosen.server.core.auth.service.yggdrasil.serialize.PropertySerializer;
+import com.rserene.chosen.server.core.auth.serialize.GameProfileSerializer;
+import com.rserene.chosen.server.core.auth.serialize.PropertySerializer;
 import com.rserene.chosen.server.core.command.CommandHandler;
 import com.rserene.chosen.server.core.configuration.PluginConfig;
-import com.rserene.chosen.server.core.configuration.service.BaseServiceConfig;
 import com.rserene.chosen.server.core.database.SQLManager;
-import com.rserene.chosen.server.core.handle.CacheWhitelistHandler;
 import com.rserene.chosen.server.core.handle.PlayerHandler;
 import com.rserene.chosen.server.core.language.LanguageHandler;
-import com.rserene.chosen.server.core.skinrestorer.SkinRestorerCore;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
-public class RSLVCore implements RSLVCoreAPI, RSLVAPI {
+public class RSLVCore implements RSLVCoreAPI {
+   /** 关闭时等待异步任务结束的最长时间（毫秒）。 */
+   public static final long SHUTDOWN_TIMEOUT_MILLIS = 5000L;
    private final IPlugin plugin;
+   private final AtomicBoolean closed = new AtomicBoolean(false);
    private final BuildManifest buildManifest;
    private final SQLManager sqlManager;
    private final PluginConfig pluginConfig;
    private final AuthHandler authHandler;
-   private final SkinRestorerCore skinRestorerHandler;
    private final CommandHandler commandHandler;
    private final LanguageHandler languageHandler;
    private final PlayerHandler playerHandler;
-   private final CacheWhitelistHandler cacheWhitelistHandler;
    private final Gson gson;
    private final String httpRequestHeaderUserAgent = "RSLV/1.1.1";
 
    public RSLVCore(IPlugin plugin) {
       this.plugin = plugin;
-      this.buildManifest = new BuildManifest(this);
+      this.buildManifest = new BuildManifest();
       this.languageHandler = new LanguageHandler(this);
-      this.pluginConfig = new PluginConfig(plugin.getDataFolder(), this);
+      this.pluginConfig = new PluginConfig(plugin.getDataFolder());
       this.sqlManager = new SQLManager(this);
       this.authHandler = new AuthHandler(this);
-      this.skinRestorerHandler = new SkinRestorerCore(this);
       this.commandHandler = new CommandHandler(this);
       this.playerHandler = new PlayerHandler(this);
-      this.cacheWhitelistHandler = new CacheWhitelistHandler();
       this.gson = new GsonBuilder()
          .setPrettyPrinting()
          .registerTypeAdapter(GameProfile.class, new GameProfileSerializer())
@@ -64,20 +53,13 @@ public class RSLVCore implements RSLVCoreAPI, RSLVAPI {
          .create();
    }
 
-   private void showBanner() {
-      this.plugin.getRunServer().getConsoleSender().sendMessagePL("\u001b[40;36mRSLV - 正版与 LittleSkin 登录\u001b[0m");
-   }
-
    public void load() throws IOException, SQLException, ClassNotFoundException, URISyntaxException {
-      RSLVAPIProvider.setApi(this);
-      this.showBanner();
+      this.plugin.getRunServer().getConsoleSender().sendMessagePL("\u001b[40;36mRSLV - 正版与 LittleSkin 登录\u001b[0m");
       this.buildManifest.read();
-      this.buildManifest.checkStable();
       this.languageHandler.init();
       this.pluginConfig.reload();
       this.sqlManager.init();
       this.commandHandler.init();
-      this.playerHandler.register();
       LoggerProvider.getLogger()
          .info(
             String.format(
@@ -109,25 +91,57 @@ public class RSLVCore implements RSLVCoreAPI, RSLVAPI {
       this.languageHandler.reload();
    }
 
+   /**
+    * 关闭插件核心。顺序：置关闭标记 -> 停止调度线程池并等待异步任务 -> 回写配置 -> 释放连接池。
+    * 任意一步失败都继续后面的步骤，避免资源泄漏。
+    */
    public void close() {
-      this.sqlManager.close();
+      if (!this.closed.compareAndSet(false, true)) {
+         return;
+      }
+
+      LoggerProvider.getLogger().info("Closing RSLV...");
+
+      try {
+         BaseScheduler scheduler = this.plugin.getRunServer().getScheduler();
+         scheduler.shutdown(RSLVCore.SHUTDOWN_TIMEOUT_MILLIS);
+      } catch (Exception e) {
+         LoggerProvider.getLogger().error("An exception occurred while stopping the async scheduler.", e);
+      }
+
+      try {
+         this.pluginConfig.save();
+      } catch (Exception e) {
+         LoggerProvider.getLogger().error("An exception occurred while saving the configuration.", e);
+      }
+
+      try {
+         this.sqlManager.close();
+      } catch (Exception e) {
+         LoggerProvider.getLogger().error("An exception occurred while closing the database.", e);
+      }
+
+      LoggerProvider.getLogger().info("RSLV has been closed.");
    }
 
-   public MapperConfigAPI getMapperConfig() {
-      return this.pluginConfig.getMapperConfig();
+   @Override
+   public boolean isClosed() {
+      return this.closed.get();
    }
 
-   @NotNull
-   public Collection<BaseServiceConfig> getServices() {
-      return Collections.unmodifiableCollection(this.pluginConfig.getServiceIdMap().values());
+   @Override
+   public boolean isStripThirdPartyProfileKey() {
+      return this.pluginConfig.isStripThirdPartyProfileKey();
    }
 
-   @Nullable
-   public RSLVPlayerData getPlayerData(@NotNull UUID inGameUUID) {
-      return this.playerHandler.getPlayerData(inGameUUID);
+   @Override
+   public boolean isOfficialService(int serviceId) {
+      com.rserene.chosen.server.core.configuration.service.BaseServiceConfig serviceConfig = this.pluginConfig.getServiceIdMap().get(serviceId);
+      return serviceConfig != null && serviceConfig.getServiceType() == com.rserene.chosen.server.api.service.ServiceType.OFFICIAL;
    }
 
    @Generated
+   @Override
    public IPlugin getPlugin() {
       return this.plugin;
    }
@@ -148,33 +162,27 @@ public class RSLVCore implements RSLVCoreAPI, RSLVAPI {
    }
 
    @Generated
+   @Override
    public AuthHandler getAuthHandler() {
       return this.authHandler;
    }
 
    @Generated
-   public SkinRestorerCore getSkinRestorerHandler() {
-      return this.skinRestorerHandler;
-   }
-
-   @Generated
+   @Override
    public CommandHandler getCommandHandler() {
       return this.commandHandler;
    }
 
    @Generated
+   @Override
    public LanguageHandler getLanguageHandler() {
       return this.languageHandler;
    }
 
    @Generated
+   @Override
    public PlayerHandler getPlayerHandler() {
       return this.playerHandler;
-   }
-
-   @Generated
-   public CacheWhitelistHandler getCacheWhitelistHandler() {
-      return this.cacheWhitelistHandler;
    }
 
    @Generated
@@ -184,6 +192,6 @@ public class RSLVCore implements RSLVCoreAPI, RSLVAPI {
 
    @Generated
    public String getHttpRequestHeaderUserAgent() {
-      return "RSLV/1.1.1";
+      return this.httpRequestHeaderUserAgent;
    }
 }

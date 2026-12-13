@@ -7,6 +7,9 @@ allprojects {
     version = "1.0-SNAPSHOT"
 }
 
+// 允许通过 -PvelocityJar=xxx.jar 切换编译所用的 Velocity 版本（默认 4.4.1）。
+def velocityJar = (findProperty("velocityJar") ?: "velocity-4.4.1-SNAPSHOT-1.jar").toString()
+
 subprojects {
     apply plugin: "java"
 
@@ -62,7 +65,7 @@ project(":velocity-injector") {
         compileOnly project(":common")
         compileOnly project(":core")
         compileOnly "org.projectlombok:lombok:1.18.38"
-        compileOnly files(rootProject.file("libs/velocity-4.1.0-SNAPSHOT-10.jar"))
+        compileOnly files(rootProject.file("libs/" + velocityJar))
     }
 
     tasks.named("jar", Jar) {
@@ -74,7 +77,7 @@ project(":velocity") {
     dependencies {
         implementation project(":common")
         compileOnly "org.projectlombok:lombok:1.18.38"
-        compileOnly files(rootProject.file("libs/velocity-4.1.0-SNAPSHOT-10.jar"))
+        compileOnly files(rootProject.file("libs/" + velocityJar))
     }
 
     tasks.named("jar", Jar) {
