@@ -144,6 +144,7 @@ public final class LoginBridge {
       MinecraftConnection mcConnection = (MinecraftConnection)this.mcConnectionField.get(handler);
 
       boolean keyExchange;
+      String path;
       String serverId;
       if (this.isKeyExchange(packet)) {
          if (this.handleKeyExchangeMethod == null) {
@@ -153,16 +154,20 @@ public final class LoginBridge {
          // 交给 Velocity 自己派生会话密钥并校验签名，同时写入 pendingSessionKeys。
          serverId = (String)this.handleKeyExchangeMethod.invoke(handler, packet, login);
          keyExchange = true;
+         path = "key-exchange";
       } else if (this.handleRsaEncryptionResponseMethod != null) {
          // 4.4.x：该方法内部会校验 verify token 并启用 RSA 加密。
          serverId = (String)this.handleRsaEncryptionResponseMethod.invoke(handler, packet);
          keyExchange = false;
+         path = "rsa-native";
       } else {
          serverId = this.legacyVerifyAndEnable(handler, packet, inbound, server, mcConnection);
          keyExchange = false;
+         path = "rsa-fallback";
       }
 
       String username = login.getUsername();
+      LoggerProvider.getLogger().debug("Login path of " + username + ": " + path + " (protocol " + mcConnection.getProtocolVersion() + ").");
       String ip = ((InetSocketAddress)mcConnection.getRemoteAddress()).getHostString();
 
       if (this.core.isClosed() || !this.core.getPlugin().getRunServer().getScheduler().submitAsync(
