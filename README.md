@@ -66,10 +66,10 @@ Velocity 代理端的**正版 + LittleSkin 双登录**插件：接管登录鉴�
 ## 安装
 
 1. 把 `RSLV-Velocity-1.0-SNAPSHOT.jar` 放进代理的 `plugins/` 目录；
-2. 启动一次代理，生成 `plugins/rslv/`：
+2. 启动一次代理，生成 `plugins/RSLV/`（旧版本的 `plugins/rslv/` 会在启动时自动改名迁移）：
 
    ```
-   plugins/rslv/
+   plugins/RSLV/
    ├── config.yml            主配置
    ├── message.properties    消息文本
    ├── services/
@@ -82,7 +82,7 @@ Velocity 代理端的**正版 + LittleSkin 双登录**插件：接管登录鉴�
 
 3. 按需修改配置，`/rslv reload` 或重启代理生效。
 
-> 首次启动会从 Maven 仓库下载运行时依赖（H2、HikariCP、configurate、okhttp 等）到 `plugins/rslv/lib/`，
+> 首次启动会从 Maven 仓库下载运行时依赖（H2、HikariCP、configurate、okhttp 等）到 `plugins/RSLV/lib/`，
 > 请确保代理可以访问网络。下载失败会在控制台给出明确错误。
 
 ---
