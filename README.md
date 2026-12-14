@@ -66,7 +66,7 @@ Velocity 代理端的**正版 + LittleSkin 双登录**插件：接管登录鉴�
 ## 安装
 
 1. 把 `RSLV-Velocity-1.0-SNAPSHOT.jar` 放进代理的 `plugins/` 目录；
-2. 启动一次代理，生成 `plugins/RSLV/`（旧版本的 `plugins/rslv/` 会在启动时自动改名迁移）：
+2. 启动一次代理，生成 `plugins/RSLV/`：
 
    ```
    plugins/RSLV/

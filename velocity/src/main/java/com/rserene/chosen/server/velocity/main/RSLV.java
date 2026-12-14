@@ -10,7 +10,6 @@ import com.velocitypowered.proxy.VelocityServer;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import lombok.Generated;
 import com.rserene.chosen.server.api.internal.injector.Injector;
 import com.rserene.chosen.server.api.internal.logger.LoggerProvider;
@@ -89,10 +88,11 @@ public class RSLV implements IPlugin {
    }
 
    /**
-    * 数据目录统一为 {@code plugins/RSLV}，并从旧版本的 {@code plugins/rslv} 自动迁移。
+    * 数据目录固定为 {@code plugins/RSLV}。
     *
-    * <p>Velocity 的插件 id 只允许小写（{@code [a-z][a-z0-9-_]{0,63}}），
-    * 所以注入的目录名固定是 rslv，这里在构造阶段把它改名成 RSLV。
+    * <p>Velocity 的插件 id 只允许小写（{@code [a-z][a-z0-9-_]{0,63}}），注入的目录名是 rslv，
+    * 这里直接换成大写目录，<b>不做任何自动改名/搬移</b>：目录不存在时只提示一次，
+    * 避免"旧目录被改名后插件在旧路径生成一套默认配置"这种误判。
     */
    private static Path resolveDataDirectory(Path injected) {
       Path parent = injected.getParent();
@@ -101,52 +101,17 @@ public class RSLV implements IPlugin {
       }
 
       Path target = parent.resolve("RSLV");
-
-      // 注意：Windows 上 Path.equals 大小写不敏感，plugins/rslv 与 plugins/RSLV 会判等，
-      // 因此这里按文件名精确比较，避免误判为“已经是 RSLV”而跳过改名。
-      if (injected.getFileName() != null && "RSLV".equals(injected.getFileName().toString())) {
-         return injected;
-      }
-
-      boolean injectedExists = Files.exists(injected);
-      boolean targetExists = Files.exists(target);
-
-      if (injectedExists && targetExists) {
-         try {
-            if (Files.isSameFile(injected, target)) {
-               // 大小写不敏感的文件系统（Windows）：目录已存在，只是名字大小写不对，做一次原地改名。
-               Path temporary = parent.resolve(".RSLV-rename");
-               Files.move(injected, temporary);
-               Files.move(temporary, target);
-               LoggerProvider.getLogger().info("Renamed the data folder " + injected + " to " + target + ".");
-               return target;
-            }
-         } catch (Exception e) {
-            LoggerProvider.getLogger().debug("Unable to normalize the data folder name.", e);
-         }
-
+      if (!Files.exists(target) && Files.exists(injected)) {
          LoggerProvider.getLogger()
-            .warn("Both " + injected + " and " + target + " exist, RSLV will use " + target + ", the old folder is ignored.");
-         return target;
+            .warn(
+               "Found the old data folder "
+                  + injected
+                  + ", but RSLV now uses "
+                  + target
+                  + ". Please rename it manually, otherwise default files will be created."
+            );
       }
 
-      if (!injectedExists) {
-         return target;
-      }
-
-      try {
-         Files.move(injected, target, StandardCopyOption.ATOMIC_MOVE);
-      } catch (Exception e) {
-         try {
-            Files.move(injected, target);
-         } catch (Exception failure) {
-            LoggerProvider.getLogger()
-               .warn("Unable to migrate the data folder to " + target + ", RSLV keeps using " + injected + ".", failure);
-            return injected;
-         }
-      }
-
-      LoggerProvider.getLogger().info("Migrated the data folder from " + injected + " to " + target + ".");
       return target;
    }
 
