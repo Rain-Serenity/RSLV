@@ -214,6 +214,14 @@ RSLV login bridge: keyExchange=enabled, rsaHandler=native, applyOptions=true
 - `keyExchange=enabled` 表示识别到 4.4.x 的新登录流程（26.4+ 客户端需要）；
 - `rsaHandler=fallback` 表示运行在 4.2 / 4.3（走内置 RSA 兜底路径）。
 
+登录分支**按协议版本**判断（`protocol >= MINECRAFT_26_4`，与 Velocity 自身一致）：
+26.3 及以下走 RSA，26.4+ 走 key exchange。打开 `debug: true` 后，每个玩家登录会输出实际走的路径：
+
+```
+Login path of Chosen_1st: rsa-native (protocol 1.21.11).
+Login path of Chosen_1st: key-exchange (protocol 26.4).
+```
+
 ### Minecraft 26.4 / 26.4.1 与 Paper 26.x
 
 26.4 起客户端改用 **key exchange** 登录，并且 Paper 会校验客户端带来的 **profile public key**。
@@ -279,7 +287,8 @@ RSLV login bridge: keyExchange=enabled, rsaHandler=native, applyOptions=true
 
 | 现象 | 原因与处理 |
 | --- | --- |
-| `No EncryptionRequest packet sent yet.` | 旧版在 26.4 上的硬校验问题，已修复；请使用当前版本 |
+| `No EncryptionRequest packet sent yet.`（登录时报 `InvocationTargetException`） | 26.3 及以下被误判成 key exchange（4.4.x 的分支判据问题），已在当前版本修复：改为按协议版本判断 |
+| `No EncryptionRequest packet sent yet.` 仅出现在 26.4+ | 服务端没有生成 key exchange 状态（发包顺序异常），把 `debug: true` 的日志发出来定位 |
 | 进服 1 秒后被踢：`Invalid signature for profile public key` | 外置登录玩家的 profile key 不被后端信任；保持 `stripThirdPartyProfileKey: true`，重启代理 |
 | `Chat disabled due to missing profile public key` | 外置登录的正常表现（未签名聊天），不影响游玩 |
 | `The H2 connection pool has been disposed` | 旧版关闭顺序问题，已修复；请确认使用当前版本 |

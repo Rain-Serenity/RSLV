@@ -66,7 +66,10 @@ public final class LoginBridge {
    private Method handleKeyExchangeMethod;
    private Method handleRsaEncryptionResponseMethod;
    private Method responsePublicKeyGetter;
+   private Method responseSignatureGetter;
    private Constructor<?> applyOptionsConstructor;
+   /** ProtocolVersion.MINECRAFT_26_4；旧版本 Velocity 上不存在。 */
+   private Object minKeyExchangeVersion;
    private boolean keyExchangeSupported;
 
    public LoginBridge(RSLVCoreAPI core) {
@@ -101,6 +104,8 @@ public final class LoginBridge {
       this.handleKeyExchangeMethod = methodOrNull(handlerClass, "handleKeyExchange", EncryptionResponsePacket.class, ServerLoginPacket.class);
       this.handleRsaEncryptionResponseMethod = methodOrNull(handlerClass, "handleRsaEncryptionResponse", EncryptionResponsePacket.class);
       this.responsePublicKeyGetter = methodOrNull(EncryptionResponsePacket.class, "getPublicKey");
+      this.responseSignatureGetter = methodOrNull(EncryptionResponsePacket.class, "getSignature");
+      this.minKeyExchangeVersion = enumValueOrNull(com.velocitypowered.api.network.ProtocolVersion.class, "MINECRAFT_26_4");
       this.applyOptionsConstructor = applyOptionsConstructor();
       this.keyExchangeSupported = this.handleKeyExchangeMethod != null
          && this.applyOptionsConstructor != null
@@ -146,7 +151,7 @@ public final class LoginBridge {
       boolean keyExchange;
       String path;
       String serverId;
-      if (this.isKeyExchange(packet)) {
+      if (this.isKeyExchange(mcConnection, packet)) {
          if (this.handleKeyExchangeMethod == null) {
             throw new IllegalStateException("This client uses the 26.4 key exchange, but the running Velocity build does not support it.");
          }
@@ -330,21 +335,39 @@ public final class LoginBridge {
       }
    }
 
-   /** 26.4+ 的客户端会在加密响应里带上自己的公钥，旧客户端没有这个字段。 */
-   private boolean isKeyExchange(EncryptionResponsePacket packet) {
-      if (this.responsePublicKeyGetter == null) {
+   /**
+    * 判断本次登录是否需要走 26.4+ 的 key exchange。
+    *
+    * <p><b>必须按协议版本判断</b>，不能只看报文内容：4.4.x 的 {@code EncryptionResponsePacket}
+    * 构造器会把 publicKey / signature 等字段初始化为<b>空数组</b>（不是 null），
+    * 26.3 这类旧客户端的包里也有非 null 的空 publicKey，按 null 判断会误走 key exchange，
+    * 而服务端此时没有生成 keyExchangePair，直接抛 "No EncryptionRequest packet sent yet."。
+    * 因此这里与 Velocity 自身的分支保持一致：{@code protocol >= MINECRAFT_26_4}。
+    * 拿不到该版本常量时（改名的极端情况）才退回按报文特征判断。
+    */
+   private boolean isKeyExchange(MinecraftConnection mcConnection, EncryptionResponsePacket packet) {
+      if (this.handleKeyExchangeMethod == null) {
          return false;
       }
 
+      if (this.minKeyExchangeVersion instanceof com.velocitypowered.api.network.ProtocolVersion minVersion) {
+         return mcConnection.getProtocolVersion().noLessThan(minVersion);
+      }
+
       try {
-         return this.responsePublicKeyGetter.invoke(packet) != null;
+         byte[] publicKey = this.responsePublicKeyGetter == null ? null : (byte[])this.responsePublicKeyGetter.invoke(packet);
+         byte[] signature = this.responseSignatureGetter == null ? null : (byte[])this.responseSignatureGetter.invoke(packet);
+         return publicKey != null && publicKey.length > 0 && signature != null && signature.length > 0;
       } catch (Throwable e) {
          return false;
       }
    }
 
    private void disconnect(LoginInboundConnection inbound, MinecraftConnection mcConnection) {
-      this.disconnect(inbound, mcConnection, this.core.getLanguageHandler().getMessage("auth_server_closing", new Pair[0]));
+      String message = this.core.isClosed()
+         ? this.core.getLanguageHandler().getMessage("auth_server_closing", new Pair[0])
+         : this.core.getLanguageHandler().getMessage("auth_error", new Pair[0]);
+      this.disconnect(inbound, mcConnection, message);
    }
 
    private void disconnect(LoginInboundConnection inbound, MinecraftConnection mcConnection, String message) {
